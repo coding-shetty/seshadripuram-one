@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { and, count, desc, eq, inArray } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 import { db } from '../db';
-import { auditLogs, departments, importJobs, programs, sections, students, teachers, users } from '../db/schema';
+import { auditLogs, classGroupMembers, departments, importJobs, programs, sections, students, teachers, users } from '../db/schema';
 import { commitImport, ImportCommitError, isCommitSupported, markImportCommitted } from '../services/importCommit';
 import type { ImportEntity } from '../services/importValidation';
 import { z } from 'zod';
@@ -63,6 +64,160 @@ adminRouter.get('/structure', requireAuthentication, requireRole('ADMIN'), requi
     sections: sectList,
   });
 });
+
+adminRouter.get('/teachers', requireAuthentication, requireRole('ADMIN'), requireCollege, async (req, res) => {
+  const teacherRows = await db
+    .select({
+      id: teachers.id,
+      userId: teachers.userId,
+      employeeId: teachers.employeeId,
+      fullName: teachers.fullName,
+      contactEmail: teachers.contactEmail,
+      department: teachers.department,
+      designation: teachers.designation,
+      isActive: teachers.isActive,
+    })
+    .from(teachers)
+    .innerJoin(users, eq(teachers.userId, users.id))
+    .where(eq(users.collegeId, req.collegeId!));
+
+  return res.json({ teachers: teacherRows });
+});
+
+const createTeacherSchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name is required'),
+  employeeId: z.string().trim().min(2, 'Employee ID is required'),
+  contactEmail: z.string().trim().email('Valid email is required'),
+  department: z.string().trim().optional(),
+  designation: z.string().trim().optional(),
+});
+
+adminRouter.post('/teachers', requireAuthentication, requireRole('ADMIN'), requireCollege, async (req, res) => {
+  const parseResult = createTeacherSchema.safeParse(req.body);
+  if (!parseResult.success) {
+    return res.status(400).json({ error: parseResult.error.issues[0]?.message ?? 'Invalid input' });
+  }
+  const { fullName, employeeId, contactEmail, department, designation } = parseResult.data;
+
+  const existingUser = await db.select().from(users).where(eq(users.institutionId, employeeId)).get();
+  if (existingUser) {
+    return res.status(409).json({ error: 'A user with this Employee ID already exists' });
+  }
+
+  const existingTeacher = await db.select().from(teachers).where(eq(teachers.employeeId, employeeId)).get();
+  if (existingTeacher) {
+    return res.status(409).json({ error: 'A teacher with this Employee ID already exists' });
+  }
+
+  const newUserId = randomUUID();
+  const newTeacherId = randomUUID();
+
+  await db.transaction(async (tx) => {
+    await tx.insert(users).values({
+      id: newUserId,
+      role: 'TEACHER',
+      accountStatus: 'PRE_PROVISIONED',
+      institutionId: employeeId,
+      collegeId: req.collegeId!,
+      contactEmail,
+      isActive: true,
+    });
+
+    await tx.insert(teachers).values({
+      id: newTeacherId,
+      userId: newUserId,
+      employeeId,
+      fullName,
+      contactEmail,
+      department: department ?? null,
+      designation: designation ?? null,
+      isActive: true,
+    });
+
+    await tx.insert(auditLogs).values({
+      id: randomUUID(),
+      action: 'FACULTY_CREATED',
+      collegeId: req.collegeId!,
+      details: JSON.stringify({
+        teacherId: newTeacherId,
+        employeeId,
+        fullName,
+        createdBy: req.auth!.sub,
+      }),
+    });
+  });
+
+  return res.status(201).json({
+    message: 'Faculty member created successfully',
+    teacher: {
+      id: newTeacherId,
+      userId: newUserId,
+      employeeId,
+      fullName,
+      contactEmail,
+      department: department ?? null,
+      designation: designation ?? null,
+      isActive: true,
+    },
+  });
+});
+
+const assignClassTeacherSchema = z.object({
+  teacherId: z.string().trim().min(1, 'Teacher ID is required'),
+});
+
+adminRouter.put('/sections/:id/class-teacher', requireAuthentication, requireRole('ADMIN'), requireCollege, async (req, res) => {
+  const sectionId = typeof req.params.id === 'string' ? req.params.id.trim() : '';
+  if (!sectionId) {
+    return res.status(400).json({ error: 'Section ID is required' });
+  }
+  const parseResult = assignClassTeacherSchema.safeParse(req.body);
+  if (!parseResult.success) {
+    return res.status(400).json({ error: parseResult.error.issues[0]?.message ?? 'Teacher ID is required' });
+  }
+  const { teacherId } = parseResult.data;
+
+  const section = await db.select().from(sections).where(eq(sections.id, sectionId)).get();
+  if (!section) {
+    return res.status(404).json({ error: 'Section not found' });
+  }
+
+  const teacher = await db.select().from(teachers).where(eq(teachers.id, teacherId)).get();
+  if (!teacher) {
+    return res.status(404).json({ error: 'Teacher not found' });
+  }
+
+  await db.transaction(async (tx) => {
+    await tx.update(sections).set({ classTeacherId: teacherId }).where(eq(sections.id, sectionId));
+
+    const existingMember = await tx.select().from(classGroupMembers).where(and(
+      eq(classGroupMembers.sectionId, sectionId),
+      eq(classGroupMembers.teacherId, teacherId),
+    )).get();
+
+    if (existingMember) {
+      await tx.update(classGroupMembers).set({ role: 'CLASS_TEACHER' }).where(eq(classGroupMembers.id, existingMember.id));
+    } else {
+      await tx.insert(classGroupMembers).values({
+        id: randomUUID(),
+        sectionId,
+        teacherId,
+        role: 'CLASS_TEACHER',
+        addedByTeacherId: null,
+      });
+    }
+
+    await tx.insert(auditLogs).values({
+      id: randomUUID(),
+      action: 'CLASS_TEACHER_ASSIGNED',
+      collegeId: req.collegeId!,
+      details: JSON.stringify({ sectionId, teacherId, assignedBy: req.auth!.sub }),
+    });
+  });
+
+  return res.json({ message: 'Class teacher assigned successfully', sectionId, classTeacherId: teacherId });
+});
+
 
 const previewSchema = z.object({
   entity: z.string().trim().min(1, 'Entity is required'),

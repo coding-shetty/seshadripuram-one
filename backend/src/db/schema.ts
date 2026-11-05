@@ -30,6 +30,8 @@ export const teachers = sqliteTable("teachers", {
   employeeId: text("employee_id").notNull().unique(),
   fullName: text("full_name").notNull(),
   contactEmail: text("contact_email").notNull(),
+  department: text("department"),
+  designation: text("designation"),
   isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
 });
 
@@ -147,11 +149,13 @@ export const sections = sqliteTable('sections', {
   semesterId: text('semester_id').notNull().references(() => semesters.id),
   name: text('name').notNull(),
   capacity: integer('capacity'),
+  classTeacherId: text('class_teacher_id').references(() => teachers.id),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
 }, (table) => [
   uniqueIndex('sections_program_year_semester_name_unique').on(table.programId, table.academicYearId, table.semesterId, table.name),
   index('sections_program_idx').on(table.programId),
   index('sections_semester_idx').on(table.semesterId),
+  index('sections_class_teacher_idx').on(table.classTeacherId),
 ]);
 
 export const subjects = sqliteTable('subjects', {
@@ -345,6 +349,68 @@ export const leaveRequests = sqliteTable('leave_requests', {
   index('leave_requests_status_idx').on(table.status),
   index('leave_requests_institution_idx').on(table.institutionId),
   index('leave_requests_dates_idx').on(table.startDate, table.endDate),
+]);
+
+export const classGroupMembers = sqliteTable('class_group_members', {
+  id: text('id').primaryKey(),
+  sectionId: text('section_id').notNull().references(() => sections.id),
+  teacherId: text('teacher_id').notNull().references(() => teachers.id),
+  role: text('role').notNull().default('SUBJECT_TEACHER'), // 'CLASS_TEACHER' | 'SUBJECT_TEACHER'
+  addedByTeacherId: text('added_by_teacher_id').references(() => teachers.id),
+  addedAt: text('added_at').default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [
+  uniqueIndex('class_group_members_section_teacher_unique').on(table.sectionId, table.teacherId),
+  index('class_group_members_section_idx').on(table.sectionId),
+  index('class_group_members_teacher_idx').on(table.teacherId),
+]);
+
+export const classGroupPosts = sqliteTable('class_group_posts', {
+  id: text('id').primaryKey(),
+  sectionId: text('section_id').notNull().references(() => sections.id),
+  authorUserId: text('author_user_id').notNull().references(() => users.id),
+  title: text('title').notNull(),
+  content: text('content').notNull(),
+  attachmentUrl: text('attachment_url'),
+  isPinned: integer('is_pinned', { mode: 'boolean' }).notNull().default(false),
+  createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text('updated_at').default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [
+  index('class_group_posts_section_idx').on(table.sectionId),
+  index('class_group_posts_author_idx').on(table.authorUserId),
+  index('class_group_posts_pinned_idx').on(table.sectionId, table.isPinned),
+]);
+
+export const classGroupComments = sqliteTable('class_group_comments', {
+  id: text('id').primaryKey(),
+  postId: text('post_id').notNull().references(() => classGroupPosts.id),
+  authorUserId: text('author_user_id').notNull().references(() => users.id),
+  content: text('content').notNull(),
+  createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [
+  index('class_group_comments_post_idx').on(table.postId),
+  index('class_group_comments_author_idx').on(table.authorUserId),
+]);
+
+export const subjectResources = sqliteTable('subject_resources', {
+  id: text('id').primaryKey(),
+  institutionId: text('institution_id').references(() => institutions.id),
+  subjectId: text('subject_id').notNull().references(() => subjects.id),
+  sectionId: text('section_id').references(() => sections.id),
+  uploadedByTeacherId: text('uploaded_by_teacher_id').notNull().references(() => teachers.id),
+  title: text('title').notNull(),
+  description: text('description'),
+  resourceType: text('resource_type').notNull(), // 'NOTES' | 'SYLLABUS' | 'QUESTION_BANK' | 'SLIDES' | 'OTHER'
+  unitNumber: integer('unit_number'),
+  fileUrl: text('file_url').notNull(),
+  fileName: text('file_name').notNull(),
+  fileSize: text('file_size'),
+  createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text('updated_at').default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [
+  index('subject_resources_subject_idx').on(table.subjectId),
+  index('subject_resources_section_idx').on(table.sectionId),
+  index('subject_resources_type_idx').on(table.resourceType),
+  index('subject_resources_unit_idx').on(table.subjectId, table.unitNumber),
 ]);
 
 // Shared durable auth throttling: no paid Redis service is required.

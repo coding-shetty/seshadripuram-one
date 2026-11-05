@@ -16,6 +16,10 @@ import '../../features/academic/presentation/teacher_marks_screen.dart';
 import '../../features/admin/audit/presentation/admin_audit_logs_screen.dart';
 import '../../features/admin/dashboard/presentation/admin_dashboard_screen.dart';
 import '../../features/admin/imports/presentation/admin_import_screen.dart';
+import '../../features/admin/presentation/admin_faculty_screen.dart';
+import '../../features/academic/presentation/class_hub_screen.dart';
+import '../../features/academic/presentation/subject_resources_screen.dart';
+import '../../features/settings/presentation/settings_screen.dart';
 import '../widgets/demo_feature_screen.dart';
 import '../config/app_config.dart';
 import '../../features/student/dashboard/presentation/student_dashboard_screen.dart';
@@ -103,16 +107,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/student/attendance', builder: (context, state) => const StudentAttendanceScreen()),
       GoRoute(path: '/student/marks', builder: (context, state) => const StudentMarksScreen()),
       GoRoute(path: '/student/leaves', builder: (context, state) => const StudentLeaveScreen()),
-      if (AppConfig.enableDemoFeatures) GoRoute(path: '/student/assignments', builder: (context, state) => const DemoFeatureScreen(feature: DemoFeature.assignments)),
+      GoRoute(path: '/student/class-hub', builder: (context, state) => const ClassHubScreen()),
+      GoRoute(path: '/student/resources', builder: (context, state) => const SubjectResourcesScreen()),
       GoRoute(path: '/teacher/timetable', builder: (context, state) => const AcademicLiveScreen(showTimetable: true)),
       GoRoute(path: '/teacher/attendance', builder: (context, state) => const TeacherAttendanceScreen()),
       GoRoute(path: '/teacher/marks', builder: (context, state) => const TeacherMarksScreen()),
       GoRoute(path: '/teacher/leaves', builder: (context, state) => const TeacherLeaveApprovalScreen()),
-      if (AppConfig.enableDemoFeatures) GoRoute(path: '/teacher/assignments', builder: (context, state) => const DemoFeatureScreen(feature: DemoFeature.assignments)),
+      GoRoute(path: '/teacher/class-hub', builder: (context, state) => const ClassHubScreen()),
+      GoRoute(path: '/teacher/resources', builder: (context, state) => const SubjectResourcesScreen()),
       GoRoute(path: '/teacher/announcements', builder: (context, state) => const AcademicLiveScreen(showTimetable: false)),
+      GoRoute(path: '/admin/faculty', builder: (context, state) => const AdminFacultyScreen()),
+      GoRoute(path: '/admin/announcements', builder: (context, state) => const AcademicLiveScreen(showTimetable: false)),
       if (AppConfig.enableDemoFeatures) GoRoute(path: '/admin/structure', builder: (context, state) => const DemoFeatureScreen(feature: DemoFeature.structure)),
       if (AppConfig.enableDemoFeatures) GoRoute(path: '/admin/review-attendance', builder: (context, state) => const DemoFeatureScreen(feature: DemoFeature.attendance)),
       GoRoute(path: '/admin/audit-logs', builder: (context, state) => const AdminAuditLogsScreen()),
+      GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
     ],
   );
 });

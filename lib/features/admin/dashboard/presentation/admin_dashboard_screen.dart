@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/dashboard_components.dart';
+import '../../../../core/widgets/user_profile_sheet.dart';
 import '../../../auth/presentation/auth_providers.dart';
 import '../../presentation/admin_providers.dart';
 
@@ -36,9 +37,16 @@ class AdminDashboardScreen extends ConsumerWidget {
           icon: const Icon(Icons.refresh),
           tooltip: 'Refresh',
         ),
-        CircleAvatar(
-          backgroundColor: AppColors.gold500,
-          child: Text(initial, style: const TextStyle(color: AppColors.navy950, fontWeight: FontWeight.w800)),
+        Tooltip(
+          message: 'My Profile',
+          child: InkWell(
+            onTap: () => showUserProfileSheet(context, ref),
+            borderRadius: BorderRadius.circular(20),
+            child: CircleAvatar(
+              backgroundColor: AppColors.gold500,
+              child: Text(initial, style: const TextStyle(color: AppColors.navy950, fontWeight: FontWeight.w800)),
+            ),
+          ),
         ),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -79,6 +87,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                   value: '${stats.facultyMembers}',
                   icon: Icons.people_outline,
                   accent: AppColors.gold500,
+                  onTap: () => context.push('/admin/faculty'),
                 ),
               ),
               SizedBox(
@@ -114,10 +123,38 @@ class AdminDashboardScreen extends ConsumerWidget {
         Text('Administration tools', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: AppSpacing.sm),
         Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
-          OutlinedButton.icon(onPressed: () => context.push('/admin/imports'), icon: const Icon(Icons.file_upload_outlined), label: const Text('Import data')),
-          if (AppConfig.enableDemoFeatures) OutlinedButton.icon(onPressed: () => context.push('/admin/structure'), icon: const Icon(Icons.account_tree_outlined), label: const Text('Academic structure')),
-          if (AppConfig.enableDemoFeatures) OutlinedButton.icon(onPressed: () => context.push('/admin/review-attendance'), icon: const Icon(Icons.fact_check_outlined), label: const Text('Review attendance')),
-          OutlinedButton.icon(onPressed: () => context.push('/admin/audit-logs'), icon: const Icon(Icons.history), label: const Text('Audit logs')),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/admin/faculty'),
+            icon: const Icon(Icons.people_outline),
+            label: const Text('Faculty & Class Teachers'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/admin/announcements'),
+            icon: const Icon(Icons.campaign_outlined),
+            label: const Text('College Announcements'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/admin/imports'),
+            icon: const Icon(Icons.file_upload_outlined),
+            label: const Text('Import data'),
+          ),
+          if (AppConfig.enableDemoFeatures)
+            OutlinedButton.icon(
+              onPressed: () => context.push('/admin/structure'),
+              icon: const Icon(Icons.account_tree_outlined),
+              label: const Text('Academic structure'),
+            ),
+          if (AppConfig.enableDemoFeatures)
+            OutlinedButton.icon(
+              onPressed: () => context.push('/admin/review-attendance'),
+              icon: const Icon(Icons.fact_check_outlined),
+              label: const Text('Review attendance'),
+            ),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/admin/audit-logs'),
+            icon: const Icon(Icons.history),
+            label: const Text('Audit logs'),
+          ),
         ]),
         const SizedBox(height: AppSpacing.xl),
         DashboardSection(

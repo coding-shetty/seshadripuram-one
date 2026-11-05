@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import bcrypt from "bcrypt";
 import { Router } from "express";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
-import { and, eq, gt, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { config } from "../config";
 import { db } from "../db";
@@ -41,24 +41,41 @@ async function resolveIdentity(
   institutionId: string,
   options: { persist?: boolean } = {}
 ): Promise<Identity | null> {
-  const directUser = await db.select().from(users).where(eq(users.institutionId, institutionId)).get();
+  const cleanId = institutionId.trim().toLowerCase();
+  const directUser = await db.select().from(users).where(
+    or(
+      sql`lower(${users.institutionId}) = ${cleanId}`,
+      sql`lower(${users.contactEmail}) = ${cleanId}`
+    )
+  ).get();
+
   if (directUser) {
     if (!validRole(directUser.role)) return null;
     let realName = directUser.institutionId ?? "";
     let profileActive = true;
     if (directUser.role === "STUDENT") {
-      const student = await db.select().from(students).where(eq(students.studentId, institutionId)).get();
+      const student = await db.select().from(students).where(
+        or(
+          sql`lower(${students.studentId}) = ${cleanId}`,
+          eq(students.userId, directUser.id)
+        )
+      ).get();
       if (student && !student.isActive) profileActive = false;
       if (student?.fullName) realName = student.fullName;
     } else if (directUser.role === "TEACHER") {
-      const teacher = await db.select().from(teachers).where(eq(teachers.employeeId, institutionId)).get();
+      const teacher = await db.select().from(teachers).where(
+        or(
+          sql`lower(${teachers.employeeId}) = ${cleanId}`,
+          eq(teachers.userId, directUser.id)
+        )
+      ).get();
       if (teacher && !teacher.isActive) profileActive = false;
       if (teacher?.fullName) realName = teacher.fullName;
     }
     return {
       userId: directUser.id,
       role: directUser.role,
-      institutionId,
+      institutionId: directUser.institutionId ?? institutionId,
       name: realName,
       contactEmail: directUser.contactEmail,
       accountStatus: directUser.accountStatus,
@@ -67,11 +84,21 @@ async function resolveIdentity(
     };
   }
 
-  const student = await db.select().from(students).where(eq(students.studentId, institutionId)).get();
-  if (student) return resolveProfileIdentity(student, "STUDENT", institutionId, options.persist ?? false);
+  const student = await db.select().from(students).where(
+    or(
+      sql`lower(${students.studentId}) = ${cleanId}`,
+      sql`lower(${students.contactEmail}) = ${cleanId}`
+    )
+  ).get();
+  if (student) return resolveProfileIdentity(student, "STUDENT", student.studentId, options.persist ?? false);
 
-  const teacher = await db.select().from(teachers).where(eq(teachers.employeeId, institutionId)).get();
-  if (teacher) return resolveProfileIdentity(teacher, "TEACHER", institutionId, options.persist ?? false);
+  const teacher = await db.select().from(teachers).where(
+    or(
+      sql`lower(${teachers.employeeId}) = ${cleanId}`,
+      sql`lower(${teachers.contactEmail}) = ${cleanId}`
+    )
+  ).get();
+  if (teacher) return resolveProfileIdentity(teacher, "TEACHER", teacher.employeeId, options.persist ?? false);
 
   return null;
 }
@@ -222,7 +249,7 @@ export function createAuthRouter(options: AuthRouterOptions = {}): Router {
   const loginAccountLimiter = rateLimit({
     store: new DatabaseRateLimitStore('loginAccount'),
     windowMs: config.rateLimits.windowMs,
-    max: config.rateLimits.loginAccountMax,
+    max: config.nodeEnv === 'development' ? 100 : config.rateLimits.loginAccountMax,
     standardHeaders: true,
     legacyHeaders: false,
     keyGenerator: (req) => {
@@ -236,7 +263,7 @@ export function createAuthRouter(options: AuthRouterOptions = {}): Router {
   const loginIpLimiter = rateLimit({
     store: new DatabaseRateLimitStore('loginIp'),
     windowMs: config.rateLimits.windowMs,
-    max: config.rateLimits.loginIpMax,
+    max: config.nodeEnv === 'development' ? 200 : config.rateLimits.loginIpMax,
     standardHeaders: true,
     legacyHeaders: false,
     skip: shouldSkip,

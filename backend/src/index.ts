@@ -9,6 +9,8 @@ import { db, closeDatabase } from './db';
 import { startMaintenance } from './services/maintenance';
 import { academicRouter } from './routes/academic';
 import { adminRouter } from './routes/admin';
+import { classHubRouter } from './routes/classHub';
+import { resourcesRouter } from './routes/resources';
 import { createAuthRouter, type AuthRouterOptions } from './routes/auth';
 
 import { logger, requestLoggerMiddleware } from './utils/logger';
@@ -35,8 +37,10 @@ export function createApp(options: AppOptions = {}) {
   // Trust proxy configuration for correct client IP detection behind reverse proxies/NAT
   app.set('trust proxy', parseTrustProxy(config.trustProxy));
 
-  // Security headers via Helmet
-  app.use(helmet());
+  // Security headers via Helmet (configured to allow cross-origin API clients e.g. Flutter Web)
+  app.use(helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  }));
 
   // Structured request tracing and JSON logging
   app.use(requestLoggerMiddleware);
@@ -61,6 +65,8 @@ export function createApp(options: AppOptions = {}) {
   app.use('/api/auth', createAuthRouter(options));
   app.use('/api/academic', academicRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/class-hub', classHubRouter);
+  app.use('/api/resources', resourcesRouter);
 
   const healthHandler = (_req: express.Request, res: express.Response) => res.json({ status: 'ok' });
   const readyHandler = async (_req: express.Request, res: express.Response) => {
@@ -94,8 +100,25 @@ import { setupGracefulShutdown } from './utils/shutdown';
 if (require.main === module) {
   const stopMaintenance = startMaintenance();
   const server = createApp().listen(config.port, '0.0.0.0', () => {
-    logger.info({ event: 'server_started', port: config.port });
+    logger.info({
+      event: 'server_started',
+      port: config.port,
+      message: `🚀 Seshadripuram One API running at http://localhost:${config.port}`,
+    });
   });
+
+  server.on('error', (err: NodeJS.ErrnoException) => {
+    if (err.code === 'EADDRINUSE') {
+      logger.error({
+        event: 'server_error',
+        message: `Port ${config.port} is already in use by another process. Run "lsof -i :${config.port}" to find it.`,
+      });
+    } else {
+      logger.error({ event: 'server_error', error: err.message });
+    }
+    process.exit(1);
+  });
+
   setupGracefulShutdown(server, 10000, async () => {
     await stopMaintenance();
     closeDatabase();

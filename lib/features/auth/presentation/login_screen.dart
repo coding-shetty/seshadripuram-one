@@ -18,6 +18,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _loading = false;
   String? _error;
 
+  bool _obscurePassword = true;
+
   @override
   void dispose() {
     _idController.dispose();
@@ -26,14 +28,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _login() async {
+    final id = _idController.text.trim();
+    final pwd = _passwordController.text.trim();
+    if (id.isEmpty || pwd.isEmpty) {
+      setState(() => _error = 'Please enter both ID/email and password.');
+      return;
+    }
     setState(() { _loading = true; _error = null; });
     try {
-      await ref.read(authRepositoryProvider).login(_idController.text, _passwordController.text);
+      await ref.read(authRepositoryProvider).login(id, pwd);
     } on AuthException catch (error) {
       if (mounted) setState(() => _error = error.message);
+    } catch (error) {
+      if (mounted) setState(() => _error = 'Sign in failed: ${error.toString()}');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _fillCredentials(String id, String roleName) {
+    _idController.text = id;
+    _passwordController.text = 'Password@1234';
+    setState(() => _error = null);
   }
 
   @override
@@ -41,31 +57,133 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     appBar: AppBar(title: const Text('Seshadripuram One')),
     body: Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Padding(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: AutofillGroup(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Sign in', style: Theme.of(context).textTheme.headlineMedium),
+              Text('Sign in', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Text(
+                'Enter your institution ID or email to access your portal.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey[600]),
+              ),
+              const SizedBox(height: 16),
+              Card(
+                elevation: 0,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(128),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.touch_app_outlined, size: 16, color: Theme.of(context).colorScheme.primary),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Quick Demo Fill (Tap to fill credentials)',
+                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          ActionChip(
+                            avatar: const Icon(Icons.school, size: 14),
+                            label: const Text('Student'),
+                            onPressed: _loading ? null : () => _fillCredentials('TEST-STUDENT-001', 'Student'),
+                          ),
+                          ActionChip(
+                            avatar: const Icon(Icons.person, size: 14),
+                            label: const Text('Teacher'),
+                            onPressed: _loading ? null : () => _fillCredentials('TEST-TEACHER-001', 'Teacher'),
+                          ),
+                          ActionChip(
+                            avatar: const Icon(Icons.admin_panel_settings, size: 14),
+                            label: const Text('Admin'),
+                            onPressed: _loading ? null : () => _fillCredentials('TEST-ADMIN-001', 'Admin'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 16),
               TextField(
                 controller: _idController,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.username],
-                decoration: const InputDecoration(labelText: 'College, student, or employee ID'),
+                decoration: const InputDecoration(
+                  labelText: 'College, student, or employee ID',
+                  hintText: 'e.g. TEST-STUDENT-001',
+                  prefixIcon: Icon(Icons.badge_outlined),
+                  border: OutlineInputBorder(),
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               TextField(
                 controller: _passwordController,
-                obscureText: true,
+                obscureText: _obscurePassword,
                 autofillHints: const [AutofillHints.password],
                 onSubmitted: (_) => _loading ? null : _login(),
-                decoration: const InputDecoration(labelText: 'Password'),
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  hintText: 'Password@1234',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                ),
               ),
-              if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+              if (_error != null)
+                Container(
+                  margin: const EdgeInsets.only(top: 14),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _error!,
+                          style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 20),
-              FilledButton(onPressed: _loading ? null : _login, child: Text(_loading ? 'Signing in…' : 'Sign in')),
-              TextButton(onPressed: _loading ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivationScreen())), child: const Text('Activate your college account')),
+              FilledButton(
+                onPressed: _loading ? null : _login,
+                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                child: _loading
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Text('Sign in', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: _loading ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivationScreen())),
+                child: const Text('Activate your college account'),
+              ),
             ]),
           ),
         ),

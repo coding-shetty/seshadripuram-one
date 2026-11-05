@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/dashboard_components.dart';
@@ -16,12 +15,8 @@ class AdminAuditLogsScreen extends ConsumerWidget {
     return DashboardShell(
       title: 'System Audit Logs',
       subtitle: 'Immutable record of administrative, academic, and security events',
+      showBackButton: true,
       actions: [
-        IconButton(
-          onPressed: () => context.pop(),
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back to Dashboard',
-        ),
         IconButton(
           onPressed: () => ref.invalidate(adminAuditLogsProvider),
           icon: const Icon(Icons.refresh),

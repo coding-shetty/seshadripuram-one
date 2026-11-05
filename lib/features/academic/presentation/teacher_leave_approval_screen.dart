@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/app_back_button.dart';
 import '../domain/academic_models.dart';
 import 'academic_providers.dart';
 
@@ -22,6 +23,7 @@ class _TeacherLeaveApprovalScreenState extends ConsumerState<TeacherLeaveApprova
 
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackLeadingButton(),
         title: const Text('Leave & OD Approvals'),
         actions: [
           IconButton(

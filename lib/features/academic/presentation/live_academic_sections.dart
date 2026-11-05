@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/dashboard_components.dart';
+import 'academic_detail_modals.dart';
 import 'academic_providers.dart';
 
 class LiveAnnouncementsSection extends ConsumerWidget {
@@ -24,7 +25,11 @@ class LiveAnnouncementsSection extends ConsumerWidget {
               ? const Text('No announcements yet.')
               : Column(children: [
                   for (var index = 0; index < visible.length; index++) ...[
-                    AnnouncementTile(title: visible[index].title, date: '${visible[index].category} • ${_dateLabel(visible[index].publishedAt)}'),
+                    AnnouncementTile(
+                      title: visible[index].title,
+                      date: '${visible[index].category} • ${_dateLabel(visible[index].publishedAt)}',
+                      onTap: () => showAnnouncementDetailModal(context, visible[index]),
+                    ),
                     if (index < visible.length - 1) const SizedBox(height: AppSpacing.sm),
                   ],
                 ]),
@@ -53,7 +58,12 @@ class LiveTimetableSection extends ConsumerWidget {
               ? const Text('No classes have been scheduled.')
               : Column(children: [
                   for (var index = 0; index < visible.length; index++) ...[
-                    ScheduleCard(time: visible[index].startTime, subject: visible[index].subject, meta: '${visible[index].room} • ${visible[index].teacherName}'),
+                    ScheduleCard(
+                      time: visible[index].startTime,
+                      subject: visible[index].subject,
+                      meta: '${visible[index].room} • ${visible[index].teacherName}',
+                      onTap: () => showTimetableDetailModal(context, visible[index]),
+                    ),
                     if (index < visible.length - 1) const SizedBox(height: AppSpacing.sm),
                   ],
                 ]),

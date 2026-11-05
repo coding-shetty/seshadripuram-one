@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/dashboard_components.dart';
@@ -108,11 +107,12 @@ class _TeacherAttendanceScreenState extends ConsumerState<TeacherAttendanceScree
     return DashboardShell(
       title: 'Take Attendance',
       subtitle: 'Record real class attendance for student rosters',
+      showBackButton: true,
       actions: [
         IconButton(
-          onPressed: () => context.pop(),
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back to Dashboard',
+          onPressed: () => ref.invalidate(timetableProvider),
+          icon: const Icon(Icons.refresh),
+          tooltip: 'Refresh',
         ),
       ],
       child: Column(

@@ -4,8 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/domain/user_role.dart';
 import '../../features/auth/presentation/auth_providers.dart';
-import '../config/app_config.dart';
 import '../theme/app_theme.dart';
+import 'app_back_button.dart';
+import 'user_profile_sheet.dart';
 
 class DashboardShell extends ConsumerWidget {
   const DashboardShell({
@@ -14,6 +15,7 @@ class DashboardShell extends ConsumerWidget {
     required this.child,
     this.actions = const [],
     this.showLogout = true,
+    this.showBackButton = false,
     super.key,
   });
 
@@ -22,6 +24,7 @@ class DashboardShell extends ConsumerWidget {
   final Widget child;
   final List<Widget> actions;
   final bool showLogout;
+  final bool showBackButton;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,6 +49,7 @@ class DashboardShell extends ConsumerWidget {
                       subtitle: subtitle,
                       actions: actions,
                       showLogout: showLogout,
+                      showBackButton: showBackButton,
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     child,
@@ -87,14 +91,32 @@ class DashboardShell extends ConsumerWidget {
                   } else {
                     context.push('/admin/structure');
                   }
+                } else if (index == 2) {
+                  if (user?.role == UserRole.student) {
+                    context.push('/student/class-hub');
+                  } else if (user?.role == UserRole.teacher) {
+                    context.push('/teacher/class-hub');
+                  } else {
+                    context.push('/admin/faculty');
+                  }
+                } else if (index == 3) {
+                  if (user?.role == UserRole.student) {
+                    context.push('/student/announcements');
+                  } else if (user?.role == UserRole.teacher) {
+                    context.push('/teacher/announcements');
+                  } else {
+                    context.push('/admin/announcements');
+                  }
                 } else {
-                  showAppSettingsDialog(context, ref);
+                  context.push('/settings');
                 }
               },
               destinations: const [
                 NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-                NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'Schedule'),
-                NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
+                NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: 'Schedule'),
+                NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'Class Hub'),
+                NavigationDestination(icon: Icon(Icons.campaign_outlined), selectedIcon: Icon(Icons.campaign), label: 'Notices'),
+                NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'Settings'),
               ],
             )
           : null,
@@ -147,6 +169,21 @@ class _NavigationRail extends ConsumerWidget {
           ),
           const SizedBox(height: 20),
           IconButton(
+            icon: const Icon(Icons.groups_outlined, color: Colors.white70),
+            tooltip: 'Class Hub (Group)',
+            onPressed: () {
+              final user = ref.read(currentUserProvider);
+              if (user?.role == UserRole.student) {
+                context.push('/student/class-hub');
+              } else if (user?.role == UserRole.teacher) {
+                context.push('/teacher/class-hub');
+              } else {
+                context.push('/admin/faculty');
+              }
+            },
+          ),
+          const SizedBox(height: 20),
+          IconButton(
             icon: const Icon(Icons.notifications_none, color: Colors.white70),
             tooltip: 'Notifications',
             onPressed: () {
@@ -156,7 +193,7 @@ class _NavigationRail extends ConsumerWidget {
               } else if (user?.role == UserRole.teacher) {
                 context.push('/teacher/announcements');
               } else {
-                context.push('/admin/audit-logs');
+                context.push('/admin/announcements');
               }
             },
           ),
@@ -164,7 +201,7 @@ class _NavigationRail extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.settings_outlined, color: Colors.white70),
             tooltip: 'Settings',
-            onPressed: () => showAppSettingsDialog(context, ref),
+            onPressed: () => context.push('/settings'),
           ),
           const SizedBox(height: 12),
           IconButton(
@@ -180,58 +217,7 @@ class _NavigationRail extends ConsumerWidget {
 }
 
 void showAppSettingsDialog(BuildContext context, WidgetRef ref) {
-  final user = ref.read(currentUserProvider);
-  showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Row(
-        children: [
-          Icon(Icons.settings_outlined, color: AppColors.gold500),
-          SizedBox(width: 8),
-          Text('Preferences & Profile'),
-        ],
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ListTile(
-            dense: true,
-            leading: const Icon(Icons.person_outline),
-            title: Text(user?.name.isNotEmpty == true ? user!.name : 'User'),
-            subtitle: Text('ID: ${user?.institutionId ?? "--"} • Role: ${user?.role.name.toUpperCase()}'),
-          ),
-          ListTile(
-            dense: true,
-            leading: const Icon(Icons.dns_outlined),
-            title: const Text('Backend API Server'),
-            subtitle: Text(AppConfig.baseUrl),
-          ),
-          const ListTile(
-            dense: true,
-            leading: Icon(Icons.verified_outlined),
-            title: Text('Version'),
-            subtitle: Text('Seshadripuram One v1.0.0 (Production Build)'),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Close'),
-        ),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-          onPressed: () {
-            Navigator.of(ctx).pop();
-            ref.read(authRepositoryProvider).logout();
-          },
-          icon: const Icon(Icons.logout, size: 18),
-          label: const Text('Logout'),
-        ),
-      ],
-    ),
-  );
+  context.push('/settings');
 }
 
 class LogoutButton extends ConsumerWidget {
@@ -255,18 +241,24 @@ class _DashboardHeader extends StatelessWidget {
     required this.subtitle,
     required this.actions,
     required this.showLogout,
+    this.showBackButton = false,
   });
 
   final String title;
   final String subtitle;
   final List<Widget> actions;
   final bool showLogout;
+  final bool showBackButton;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (showBackButton) ...[
+          const AppBackLeadingButton(),
+          const SizedBox(width: AppSpacing.sm),
+        ],
         const _BrandMark(),
         const SizedBox(width: AppSpacing.md),
         Expanded(
@@ -289,22 +281,29 @@ class _DashboardHeader extends StatelessWidget {
   }
 }
 
-class _BrandMark extends StatelessWidget {
+class _BrandMark extends ConsumerWidget {
   const _BrandMark();
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 46,
-      height: 46,
-      decoration: BoxDecoration(
-        color: AppColors.navy900,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.gold500, width: 1.5),
-        boxShadow: const [BoxShadow(color: Color(0x33D7A928), blurRadius: 14)],
+  Widget build(BuildContext context, WidgetRef ref) {
+    return InkWell(
+      onTap: () => showUserProfileSheet(context, ref),
+      borderRadius: BorderRadius.circular(14),
+      child: Tooltip(
+        message: 'My Profile',
+        child: Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            color: AppColors.navy900,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.gold500, width: 1.5),
+            boxShadow: const [BoxShadow(color: Color(0x33D7A928), blurRadius: 14)],
+          ),
+          alignment: Alignment.center,
+          child: const Text('S', style: TextStyle(color: AppColors.gold300, fontSize: 24, fontWeight: FontWeight.w800)),
+        ),
       ),
-      alignment: Alignment.center,
-      child: const Text('S', style: TextStyle(color: AppColors.gold300, fontSize: 24, fontWeight: FontWeight.w800)),
     );
   }
 }
@@ -447,26 +446,37 @@ class StatCard extends StatelessWidget {
 }
 
 class ScheduleCard extends StatelessWidget {
-  const ScheduleCard({required this.time, required this.subject, required this.meta, super.key});
+  const ScheduleCard({
+    required this.time,
+    required this.subject,
+    required this.meta,
+    this.onTap,
+    super.key,
+  });
 
   final String time;
   final String subject;
   final String meta;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Row(
-          children: [
-            Text(time, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.gold500)),
-            const SizedBox(width: AppSpacing.md),
-            Container(width: 3, height: 44, color: AppColors.gold500),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(subject, style: Theme.of(context).textTheme.titleMedium), Text(meta, style: Theme.of(context).textTheme.bodyMedium)])),
-            const Icon(Icons.chevron_right, color: AppColors.muted),
-          ],
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              Text(time, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.gold500)),
+              const SizedBox(width: AppSpacing.md),
+              Container(width: 3, height: 44, color: AppColors.gold500),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(subject, style: Theme.of(context).textTheme.titleMedium), Text(meta, style: Theme.of(context).textTheme.bodyMedium)])),
+              const Icon(Icons.chevron_right, color: AppColors.muted),
+            ],
+          ),
         ),
       ),
     );
@@ -474,15 +484,23 @@ class ScheduleCard extends StatelessWidget {
 }
 
 class AnnouncementTile extends StatelessWidget {
-  const AnnouncementTile({required this.title, required this.date, super.key});
+  const AnnouncementTile({
+    required this.title,
+    required this.date,
+    this.onTap,
+    super.key,
+  });
 
   final String title;
   final String date;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: ListTile(
+        onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 4),
         leading: const CircleAvatar(backgroundColor: Color(0x1AD7A928), child: Icon(Icons.campaign_outlined, color: AppColors.gold500)),
         title: Text(title, style: Theme.of(context).textTheme.titleMedium),

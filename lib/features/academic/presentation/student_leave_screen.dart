@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/app_back_button.dart';
 import '../domain/academic_models.dart';
 import 'academic_providers.dart';
 
@@ -42,6 +43,7 @@ class _StudentLeaveScreenState extends ConsumerState<StudentLeaveScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackLeadingButton(),
         title: const Text('Leave & On-Duty (OD)'),
         actions: [
           IconButton(
@@ -519,7 +521,7 @@ class _ApplyLeaveBottomSheetState extends ConsumerState<_ApplyLeaveBottomSheet> 
 
               // Category Selector
               DropdownButtonFormField<String>(
-                value: _leaveType,
+                initialValue: _leaveType,
                 decoration: InputDecoration(
                   labelText: 'Application Category',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),

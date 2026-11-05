@@ -43,6 +43,7 @@ class DemoFeatureScreen extends StatelessWidget {
     return DashboardShell(
       title: title,
       subtitle: 'Seshadripuram One • Preview workspace',
+      showBackButton: true,
       actions: [
         IconButton(
           onPressed: () {

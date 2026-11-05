@@ -544,4 +544,306 @@ class SectionLeaveRequestItem {
       );
 }
 
+class ClassSectionItem {
+  const ClassSectionItem({
+    required this.id,
+    required this.name,
+    required this.programName,
+    required this.semesterNumber,
+    this.classTeacherId,
+    required this.isClassTeacher,
+    this.roleInGroup,
+    this.classTeacherName,
+  });
+
+  final String id;
+  final String name;
+  final String programName;
+  final int semesterNumber;
+  final String? classTeacherId;
+  final bool isClassTeacher;
+  final String? roleInGroup;
+  final String? classTeacherName;
+
+  factory ClassSectionItem.fromJson(Map<String, dynamic> json) => ClassSectionItem(
+        id: json['id']?.toString() ?? '',
+        name: json['name']?.toString() ?? 'Section',
+        programName: json['programName']?.toString() ?? 'Program',
+        semesterNumber: (json['semesterNumber'] as num?)?.toInt() ?? 1,
+        classTeacherId: json['classTeacherId']?.toString(),
+        isClassTeacher: json['isClassTeacher'] == true,
+        roleInGroup: json['roleInGroup']?.toString(),
+        classTeacherName: json['classTeacherName']?.toString(),
+      );
+}
+
+class ClassTeacherInfo {
+  const ClassTeacherInfo({
+    required this.id,
+    required this.fullName,
+    required this.contactEmail,
+    this.department,
+    this.designation,
+  });
+
+  final String id;
+  final String fullName;
+  final String contactEmail;
+  final String? department;
+  final String? designation;
+
+  factory ClassTeacherInfo.fromJson(Map<String, dynamic> json) => ClassTeacherInfo(
+        id: json['id']?.toString() ?? '',
+        fullName: json['fullName']?.toString() ?? 'Class Teacher',
+        contactEmail: json['contactEmail']?.toString() ?? '',
+        department: json['department']?.toString(),
+        designation: json['designation']?.toString(),
+      );
+}
+
+class InvitedFacultyMember {
+  const InvitedFacultyMember({
+    required this.membershipId,
+    required this.teacherId,
+    required this.fullName,
+    required this.contactEmail,
+    this.department,
+    this.designation,
+    required this.role,
+    this.addedAt,
+  });
+
+  final String membershipId;
+  final String teacherId;
+  final String fullName;
+  final String contactEmail;
+  final String? department;
+  final String? designation;
+  final String role;
+  final String? addedAt;
+
+  factory InvitedFacultyMember.fromJson(Map<String, dynamic> json) => InvitedFacultyMember(
+        membershipId: json['membershipId']?.toString() ?? '',
+        teacherId: json['teacherId']?.toString() ?? '',
+        fullName: json['fullName']?.toString() ?? 'Faculty Member',
+        contactEmail: json['contactEmail']?.toString() ?? '',
+        department: json['department']?.toString(),
+        designation: json['designation']?.toString(),
+        role: json['role']?.toString() ?? 'SUBJECT_TEACHER',
+        addedAt: json['addedAt']?.toString(),
+      );
+}
+
+class EnrolledStudentInfo {
+  const EnrolledStudentInfo({
+    required this.id,
+    required this.studentId,
+    required this.fullName,
+    required this.contactEmail,
+  });
+
+  final String id;
+  final String studentId;
+  final String fullName;
+  final String contactEmail;
+
+  factory EnrolledStudentInfo.fromJson(Map<String, dynamic> json) => EnrolledStudentInfo(
+        id: json['id']?.toString() ?? '',
+        studentId: json['studentId']?.toString() ?? '',
+        fullName: json['fullName']?.toString() ?? 'Student',
+        contactEmail: json['contactEmail']?.toString() ?? '',
+      );
+}
+
+class ClassHubDetails {
+  const ClassHubDetails({
+    required this.section,
+    this.classTeacher,
+    required this.invitedFaculty,
+    required this.studentCount,
+    required this.students,
+    required this.currentUserRole,
+    required this.canManageFaculty,
+  });
+
+  final ClassSectionItem section;
+  final ClassTeacherInfo? classTeacher;
+  final List<InvitedFacultyMember> invitedFaculty;
+  final int studentCount;
+  final List<EnrolledStudentInfo> students;
+  final String currentUserRole;
+  final bool canManageFaculty;
+
+  factory ClassHubDetails.fromJson(Map<String, dynamic> json) {
+    final secJson = json['section'] as Map<String, dynamic>? ?? {};
+    final ctJson = json['classTeacher'] as Map<String, dynamic>?;
+    final facList = (json['invitedFaculty'] as List<dynamic>? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .map(InvitedFacultyMember.fromJson)
+        .toList();
+    final stuList = (json['students'] as List<dynamic>? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .map(EnrolledStudentInfo.fromJson)
+        .toList();
+
+    return ClassHubDetails(
+      section: ClassSectionItem.fromJson(secJson),
+      classTeacher: ctJson != null ? ClassTeacherInfo.fromJson(ctJson) : null,
+      invitedFaculty: facList,
+      studentCount: (json['studentCount'] as num?)?.toInt() ?? stuList.length,
+      students: stuList,
+      currentUserRole: json['currentUserRole']?.toString() ?? 'STUDENT',
+      canManageFaculty: json['canManageFaculty'] == true,
+    );
+  }
+}
+
+class ClassPostItem {
+  const ClassPostItem({
+    required this.id,
+    required this.sectionId,
+    required this.authorUserId,
+    required this.authorName,
+    required this.authorRole,
+    required this.title,
+    required this.content,
+    this.attachmentUrl,
+    required this.isPinned,
+    required this.commentCount,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String sectionId;
+  final String authorUserId;
+  final String authorName;
+  final String authorRole;
+  final String title;
+  final String content;
+  final String? attachmentUrl;
+  final bool isPinned;
+  final int commentCount;
+  final String createdAt;
+
+  factory ClassPostItem.fromJson(Map<String, dynamic> json) => ClassPostItem(
+        id: json['id']?.toString() ?? '',
+        sectionId: json['sectionId']?.toString() ?? '',
+        authorUserId: json['authorUserId']?.toString() ?? '',
+        authorName: json['authorName']?.toString() ?? 'Member',
+        authorRole: json['authorRole']?.toString() ?? 'MEMBER',
+        title: json['title']?.toString() ?? '',
+        content: json['content']?.toString() ?? '',
+        attachmentUrl: json['attachmentUrl']?.toString(),
+        isPinned: json['isPinned'] == true,
+        commentCount: (json['commentCount'] as num?)?.toInt() ?? 0,
+        createdAt: json['createdAt']?.toString() ?? '',
+      );
+}
+
+class ClassCommentItem {
+  const ClassCommentItem({
+    required this.id,
+    required this.postId,
+    required this.authorUserId,
+    required this.authorName,
+    required this.authorRole,
+    required this.content,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String postId;
+  final String authorUserId;
+  final String authorName;
+  final String authorRole;
+  final String content;
+  final String createdAt;
+
+  factory ClassCommentItem.fromJson(Map<String, dynamic> json) => ClassCommentItem(
+        id: json['id']?.toString() ?? '',
+        postId: json['postId']?.toString() ?? '',
+        authorUserId: json['authorUserId']?.toString() ?? '',
+        authorName: json['authorName']?.toString() ?? 'Member',
+        authorRole: json['authorRole']?.toString() ?? 'MEMBER',
+        content: json['content']?.toString() ?? '',
+        createdAt: json['createdAt']?.toString() ?? '',
+      );
+}
+
+class SubjectResourceItem {
+  const SubjectResourceItem({
+    required this.id,
+    required this.subjectId,
+    required this.title,
+    this.description,
+    required this.resourceType,
+    this.unitNumber,
+    required this.fileUrl,
+    required this.fileName,
+    this.fileSize,
+    this.teacherName,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String subjectId;
+  final String title;
+  final String? description;
+  final String resourceType;
+  final int? unitNumber;
+  final String fileUrl;
+  final String fileName;
+  final String? fileSize;
+  final String? teacherName;
+  final String createdAt;
+
+  factory SubjectResourceItem.fromJson(Map<String, dynamic> json) => SubjectResourceItem(
+        id: json['id']?.toString() ?? '',
+        subjectId: json['subjectId']?.toString() ?? '',
+        title: json['title']?.toString() ?? '',
+        description: json['description']?.toString(),
+        resourceType: json['resourceType']?.toString() ?? 'NOTES',
+        unitNumber: (json['unitNumber'] as num?)?.toInt(),
+        fileUrl: json['fileUrl']?.toString() ?? '',
+        fileName: json['fileName']?.toString() ?? 'Document',
+        fileSize: json['fileSize']?.toString(),
+        teacherName: json['teacherName']?.toString(),
+        createdAt: json['createdAt']?.toString() ?? '',
+      );
+}
+
+class AdminTeacherItem {
+  const AdminTeacherItem({
+    required this.id,
+    required this.userId,
+    required this.employeeId,
+    required this.fullName,
+    required this.contactEmail,
+    this.department,
+    this.designation,
+    required this.isActive,
+  });
+
+  final String id;
+  final String userId;
+  final String employeeId;
+  final String fullName;
+  final String contactEmail;
+  final String? department;
+  final String? designation;
+  final bool isActive;
+
+  factory AdminTeacherItem.fromJson(Map<String, dynamic> json) => AdminTeacherItem(
+        id: json['id']?.toString() ?? '',
+        userId: json['userId']?.toString() ?? '',
+        employeeId: json['employeeId']?.toString() ?? '',
+        fullName: json['fullName']?.toString() ?? 'Faculty',
+        contactEmail: json['contactEmail']?.toString() ?? '',
+        department: json['department']?.toString(),
+        designation: json['designation']?.toString(),
+        isActive: json['isActive'] == true,
+      );
+}
+
+
 

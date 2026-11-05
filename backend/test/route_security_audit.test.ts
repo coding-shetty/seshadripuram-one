@@ -31,7 +31,7 @@ const KNOWN_ROOT_MIDDLEWARE = new Set([
   '<anonymous>', // 404 handler
 ]);
 
-const KNOWN_SUBROUTER_PREFIXES = ['/api/auth', '/api/academic', '/api/admin'];
+const KNOWN_SUBROUTER_PREFIXES = ['/api/auth', '/api/academic', '/api/admin', '/api/class-hub', '/api/resources'];
 
 function discoverRoutes(app: any): DiscoveredRoute[] {
   const stack = app.router?.stack ?? app._router?.stack;

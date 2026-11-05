@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_back_button.dart';
 import 'academic_providers.dart';
 
 class StudentAttendanceScreen extends ConsumerWidget {
@@ -13,6 +14,7 @@ class StudentAttendanceScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackLeadingButton(),
         title: const Text('My Attendance'),
         actions: [
           IconButton(

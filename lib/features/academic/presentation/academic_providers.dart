@@ -40,5 +40,26 @@ final sectionLeavesProvider = FutureProvider.autoDispose.family<List<SectionLeav
   (ref, status) => ref.watch(academicRepositoryProvider).getSectionLeaves(status: status),
 );
 
+final myClassesProvider = FutureProvider.autoDispose<List<ClassSectionItem>>(
+  (ref) => ref.watch(academicRepositoryProvider).getMyClasses(),
+);
+
+final classHubDetailsProvider = FutureProvider.autoDispose.family<ClassHubDetails, String>(
+  (ref, sectionId) => ref.watch(academicRepositoryProvider).getClassHubDetails(sectionId),
+);
+
+final classPostsProvider = FutureProvider.autoDispose.family<List<ClassPostItem>, String>(
+  (ref, sectionId) => ref.watch(academicRepositoryProvider).getClassPosts(sectionId),
+);
+
+final postCommentsProvider = FutureProvider.autoDispose.family<List<ClassCommentItem>, String>(
+  (ref, postId) => ref.watch(academicRepositoryProvider).getPostComments(postId),
+);
+
+final subjectResourcesProvider = FutureProvider.autoDispose.family<List<SubjectResourceItem>, String>(
+  (ref, subjectId) => ref.watch(academicRepositoryProvider).getSubjectResources(subjectId),
+);
+
+
 
 

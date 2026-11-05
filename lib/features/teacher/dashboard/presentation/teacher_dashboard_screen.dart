@@ -1,10 +1,10 @@
-import '../../../../core/config/app_config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/dashboard_components.dart';
+import '../../../../core/widgets/user_profile_sheet.dart';
 import '../../../academic/presentation/academic_providers.dart';
 import '../../../auth/presentation/auth_providers.dart';
 
@@ -29,9 +29,16 @@ class TeacherDashboardScreen extends ConsumerWidget {
           icon: const Icon(Icons.notifications_none),
           tooltip: 'Notifications',
         ),
-        CircleAvatar(
-          backgroundColor: AppColors.gold500,
-          child: Text(initial, style: const TextStyle(color: AppColors.navy950, fontWeight: FontWeight.w800)),
+        Tooltip(
+          message: 'My Profile',
+          child: InkWell(
+            onTap: () => showUserProfileSheet(context, ref),
+            borderRadius: BorderRadius.circular(20),
+            child: CircleAvatar(
+              backgroundColor: AppColors.gold500,
+              child: Text(initial, style: const TextStyle(color: AppColors.navy950, fontWeight: FontWeight.w800)),
+            ),
+          ),
         ),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -89,11 +96,21 @@ class TeacherDashboardScreen extends ConsumerWidget {
               SizedBox(
                 width: 180,
                 child: StatCard(
-                  label: 'Leave & OD',
-                  value: 'Approvals',
-                  icon: Icons.approval_outlined,
+                  label: 'Class Hub',
+                  value: 'Classroom',
+                  icon: Icons.groups_outlined,
                   accent: AppColors.navy700,
-                  onTap: () => context.push('/teacher/leaves'),
+                  onTap: () => context.push('/teacher/class-hub'),
+                ),
+              ),
+              SizedBox(
+                width: 180,
+                child: StatCard(
+                  label: 'Study Notes',
+                  value: 'Materials',
+                  icon: Icons.menu_book_outlined,
+                  accent: AppColors.gold500,
+                  onTap: () => context.push('/teacher/resources'),
                 ),
               ),
             ],
@@ -158,9 +175,19 @@ class TeacherDashboardScreen extends ConsumerWidget {
               backgroundColor: AppColors.gold500,
               foregroundColor: AppColors.navy950,
             ),
+            onPressed: () => context.push('/teacher/class-hub'),
+            icon: const Icon(Icons.groups_outlined),
+            label: const Text('Class Hub (Group)', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          FilledButton.tonalIcon(
+            onPressed: () => context.push('/teacher/resources'),
+            icon: const Icon(Icons.menu_book_outlined),
+            label: const Text('Subject Resources'),
+          ),
+          OutlinedButton.icon(
             onPressed: () => context.push('/teacher/attendance'),
             icon: const Icon(Icons.fact_check_outlined),
-            label: const Text('Take attendance', style: TextStyle(fontWeight: FontWeight.bold)),
+            label: const Text('Take attendance'),
           ),
           OutlinedButton.icon(
             onPressed: () => context.push('/teacher/marks'),
@@ -172,8 +199,11 @@ class TeacherDashboardScreen extends ConsumerWidget {
             icon: const Icon(Icons.approval_outlined),
             label: const Text('Leave & OD approvals'),
           ),
-          if (AppConfig.enableDemoFeatures) OutlinedButton.icon(onPressed: () => context.push('/teacher/assignments'), icon: const Icon(Icons.assignment_outlined), label: const Text('New assignment')),
-          OutlinedButton.icon(onPressed: () => context.push('/teacher/announcements'), icon: const Icon(Icons.campaign_outlined), label: const Text('Announcement')),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/teacher/announcements'),
+            icon: const Icon(Icons.campaign_outlined),
+            label: const Text('Announcement'),
+          ),
         ]),
       ]),
     );

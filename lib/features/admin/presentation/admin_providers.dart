@@ -8,3 +8,6 @@ final adminRepositoryProvider = Provider<AdminRepository>((ref) => AdminReposito
 final adminStatsProvider = FutureProvider.autoDispose((ref) => ref.watch(adminRepositoryProvider).getStats());
 
 final adminAuditLogsProvider = FutureProvider.autoDispose((ref) => ref.watch(adminRepositoryProvider).getAuditLogs());
+
+final adminTeachersProvider = FutureProvider.autoDispose((ref) => ref.watch(adminRepositoryProvider).getTeachers());
+

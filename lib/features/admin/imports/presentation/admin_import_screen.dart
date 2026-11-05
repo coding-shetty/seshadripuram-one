@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/api/api_client.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 class AdminImportScreen extends ConsumerStatefulWidget {
   const AdminImportScreen({super.key});
@@ -86,6 +87,7 @@ class _AdminImportScreenState extends ConsumerState<AdminImportScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackLeadingButton(),
         title: const Text('Import academic data'),
         actions: [IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close), tooltip: 'Close')],
       ),

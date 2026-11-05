@@ -128,8 +128,17 @@ class ApiAuthRepository implements AuthRepository {
       return response.data ?? const {};
     } on DioException catch (error) {
       final payload = error.response?.data;
-      final message = payload is Map && payload['error'] is String
-          ? payload['error'] as String
+      if (payload is Map && payload['error'] is String) {
+        throw AuthException(payload['error'] as String);
+      }
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.connectionError) {
+        throw AuthException(
+            'Cannot reach backend at ${AppConfig.baseUrl}. Please check if npm run dev is running.');
+      }
+      final message = error.message != null && error.message!.isNotEmpty
+          ? error.message!
           : 'Unable to complete the request. Please try again.';
       throw AuthException(message);
     }

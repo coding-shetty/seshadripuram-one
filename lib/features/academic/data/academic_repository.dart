@@ -152,6 +152,121 @@ class AcademicRepository {
       },
     );
   }
+
+  // --- Class Hub ---
+  Future<List<ClassSectionItem>> getMyClasses() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/class-hub/my-classes');
+    final items = response.data?['sections'] as List<dynamic>? ?? const [];
+    return items.whereType<Map<String, dynamic>>().map(ClassSectionItem.fromJson).toList();
+  }
+
+  Future<ClassHubDetails> getClassHubDetails(String sectionId) async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/class-hub/sections/$sectionId');
+    return ClassHubDetails.fromJson(response.data ?? {});
+  }
+
+  Future<List<ClassTeacherInfo>> getAvailableFaculty(String sectionId) async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/class-hub/sections/$sectionId/available-faculty');
+    final items = response.data?['faculty'] as List<dynamic>? ?? const [];
+    return items.whereType<Map<String, dynamic>>().map(ClassTeacherInfo.fromJson).toList();
+  }
+
+  Future<void> inviteFaculty(String sectionId, String teacherId) async {
+    await _dio.post<dynamic>(
+      '/api/class-hub/sections/$sectionId/faculty',
+      data: {'teacherId': teacherId},
+    );
+  }
+
+  Future<void> removeFaculty(String sectionId, String teacherId) async {
+    await _dio.delete<dynamic>('/api/class-hub/sections/$sectionId/faculty/$teacherId');
+  }
+
+  Future<List<ClassPostItem>> getClassPosts(String sectionId) async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/class-hub/sections/$sectionId/posts');
+    final items = response.data?['posts'] as List<dynamic>? ?? const [];
+    return items.whereType<Map<String, dynamic>>().map(ClassPostItem.fromJson).toList();
+  }
+
+  Future<void> createClassPost({
+    required String sectionId,
+    required String title,
+    required String content,
+    String? attachmentUrl,
+    bool isPinned = false,
+  }) async {
+    await _dio.post<dynamic>(
+      '/api/class-hub/sections/$sectionId/posts',
+      data: {
+        'title': title,
+        'content': content,
+        if (attachmentUrl != null && attachmentUrl.isNotEmpty) 'attachmentUrl': attachmentUrl,
+        'isPinned': isPinned,
+      },
+    );
+  }
+
+  Future<List<ClassCommentItem>> getPostComments(String postId) async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/class-hub/posts/$postId/comments');
+    final items = response.data?['comments'] as List<dynamic>? ?? const [];
+    return items.whereType<Map<String, dynamic>>().map(ClassCommentItem.fromJson).toList();
+  }
+
+  Future<void> createPostComment({
+    required String postId,
+    required String content,
+  }) async {
+    await _dio.post<dynamic>(
+      '/api/class-hub/posts/$postId/comments',
+      data: {'content': content},
+    );
+  }
+
+  // --- Subject Resources ---
+  Future<List<SubjectResourceItem>> getSubjectResources(String subjectId, {int? unit, String? type}) async {
+    final queryParams = <String, dynamic>{};
+    if (unit != null) queryParams['unit'] = unit;
+    if (type != null && type.isNotEmpty) queryParams['type'] = type;
+
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/resources/subjects/$subjectId',
+      queryParameters: queryParams,
+    );
+    final items = response.data?['resources'] as List<dynamic>? ?? const [];
+    return items.whereType<Map<String, dynamic>>().map(SubjectResourceItem.fromJson).toList();
+  }
+
+  Future<void> uploadSubjectResource({
+    required String subjectId,
+    required String title,
+    String? description,
+    required String resourceType,
+    int? unitNumber,
+    required String fileUrl,
+    required String fileName,
+    String? fileSize,
+    String? sectionId,
+  }) async {
+    final data = <String, dynamic>{
+      'title': title,
+      'resourceType': resourceType,
+      'fileUrl': fileUrl,
+      'fileName': fileName,
+    };
+    if (description != null) data['description'] = description;
+    if (unitNumber != null) data['unitNumber'] = unitNumber;
+    if (fileSize != null) data['fileSize'] = fileSize;
+    if (sectionId != null) data['sectionId'] = sectionId;
+
+    await _dio.post<dynamic>(
+      '/api/resources/subjects/$subjectId',
+      data: data,
+    );
+  }
+
+  Future<void> deleteSubjectResource(String resourceId) async {
+    await _dio.delete<dynamic>('/api/resources/$resourceId');
+  }
 }
 
 
