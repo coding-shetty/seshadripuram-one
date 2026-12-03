@@ -98,7 +98,7 @@ workflows:
         script: |
           set -eu
           case "$API_BASE_URL" in https://*) ;; *) echo "HTTPS API_BASE_URL is required"; exit 1;; esac
-          : "${ANDROID_APPLICATION_ID:?Required}"
+          : "${ANDROID_APPLICATION_ID:=in.seshadripuram.one}"
           : "${ANDROID_KEYSTORE_PATH:?Provision the keystore as a secure file}"
           : "${ANDROID_KEYSTORE_PASSWORD:?Required}"
           : "${ANDROID_KEY_ALIAS:?Required}"
