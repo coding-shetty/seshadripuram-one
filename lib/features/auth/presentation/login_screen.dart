@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/app_config.dart';
 import '../data/api_auth_repository.dart';
 import '../data/auth_repository.dart';
 import 'auth_providers.dart';
+import 'password_reset_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -29,7 +31,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _login() async {
     final id = _idController.text.trim();
-    final pwd = _passwordController.text.trim();
+    final pwd = _passwordController.text; // passwords are never trimmed
     if (id.isEmpty || pwd.isEmpty) {
       setState(() => _error = 'Please enter both ID/email and password.');
       return;
@@ -40,7 +42,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } on AuthException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (error) {
-      if (mounted) setState(() => _error = 'Sign in failed: ${error.toString()}');
+      if (mounted) setState(() => _error = 'Sign in failed. Please try again.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -69,7 +71,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey[600]),
               ),
               const SizedBox(height: 16),
-              Card(
+              if (AppConfig.enableDemoFeatures) Card(
                 elevation: 0,
                 color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(128),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -124,7 +126,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 autofillHints: const [AutofillHints.username],
                 decoration: const InputDecoration(
                   labelText: 'College, student, or employee ID',
-                  hintText: 'e.g. TEST-STUDENT-001',
+                  hintText: 'e.g. your register number or employee ID',
                   prefixIcon: Icon(Icons.badge_outlined),
                   border: OutlineInputBorder(),
                 ),
@@ -137,7 +139,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 onSubmitted: (_) => _loading ? null : _login(),
                 decoration: InputDecoration(
                   labelText: 'Password',
-                  hintText: 'Password@1234',
                   prefixIcon: const Icon(Icons.lock_outline),
                   border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
@@ -179,7 +180,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       )
                     : const Text('Sign in', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ),
-              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _loading ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PasswordResetScreen(initialId: _idController.text.trim()))),
+                  child: const Text('Forgot password?'),
+                ),
+              ),
+              const SizedBox(height: 4),
               TextButton(
                 onPressed: _loading ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivationScreen())),
                 child: const Text('Activate your college account'),
