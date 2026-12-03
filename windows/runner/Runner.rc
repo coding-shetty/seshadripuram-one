@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "seshadripuram_one" "\0"
+            VALUE "CompanyName", "Seshadripuram One" "\0"
+            VALUE "FileDescription", "Seshadripuram One" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "seshadripuram_one" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Seshadripuram One. All rights reserved." "\0"
             VALUE "OriginalFilename", "seshadripuram_one.exe" "\0"
-            VALUE "ProductName", "seshadripuram_one" "\0"
+            VALUE "ProductName", "Seshadripuram One" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
