@@ -78,10 +78,12 @@ export function validateConfig(rawEnv: NodeJS.ProcessEnv = process.env): AppConf
 
   let smtpConfig: AppConfig['smtp'] | undefined;
   if (otpProvider === 'smtp' || otpProvider === 'gmail') {
-    const host = rawEnv.SMTP_HOST?.trim() ?? (otpProvider === 'gmail' ? 'smtp.gmail.com' : '');
-    const port = positiveInteger(rawEnv.SMTP_PORT, otpProvider === 'gmail' ? 465 : 587, 'SMTP_PORT', 65535);
+    const host = rawEnv.SMTP_HOST?.trim() || (otpProvider === 'gmail' ? 'smtp.gmail.com' : '');
+    const port = positiveInteger(rawEnv.SMTP_PORT?.trim() || undefined, otpProvider === 'gmail' ? 465 : 587, 'SMTP_PORT', 65535);
     const user = rawEnv.SMTP_USER?.trim() ?? '';
-    const pass = rawEnv.SMTP_PASS?.trim() ?? '';
+    // Google displays app passwords in groups of four ("abcd efgh ijkl mnop"); the spaces are not part of it.
+    const rawPass = rawEnv.SMTP_PASS?.trim() ?? '';
+    const pass = otpProvider === 'gmail' ? rawPass.replace(/\s+/g, '') : rawPass;
     const from = rawEnv.SMTP_FROM?.trim() || rawEnv.EMAIL_FROM?.trim() || '';
     const secure = rawEnv.SMTP_SECURE === 'true' || port === 465;
 

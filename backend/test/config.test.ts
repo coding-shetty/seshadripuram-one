@@ -135,4 +135,24 @@ describe('configuration validation', () => {
     expect(parsed.smtp?.user).toBe('notifications@seshadripuram.edu');
     expect(parsed.smtp?.secure).toBe(true);
   });
+
+  it('fills Gmail defaults even when SMTP_HOST/SMTP_PORT are left blank, and strips spaces from app passwords', () => {
+    const parsed = validateConfig({
+      NODE_ENV: 'production',
+      JWT_SECRET: 'production-secret-with-high-entropy-and-over-32-chars!',
+      TURSO_DATABASE_URL: 'libsql://production-db.turso.io',
+      TURSO_AUTH_TOKEN: 'turso-prod-token',
+      CORS_ORIGINS: 'https://app.example.org',
+      OTP_PROVIDER: 'gmail',
+      SMTP_HOST: '',
+      SMTP_PORT: '',
+      SMTP_USER: 'seshadripuram.one@gmail.com',
+      SMTP_PASS: 'abcd efgh ijkl mnop',
+      SMTP_FROM: 'Seshadripuram One <seshadripuram.one@gmail.com>',
+    });
+    expect(parsed.smtp?.host).toBe('smtp.gmail.com');
+    expect(parsed.smtp?.port).toBe(465);
+    expect(parsed.smtp?.secure).toBe(true);
+    expect(parsed.smtp?.pass).toBe('abcdefghijklmnop');
+  });
 });
