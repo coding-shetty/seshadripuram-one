@@ -1,20 +1,90 @@
 import { Router } from 'express';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull, or } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { db } from '../db';
 import {
+  departments,
+  sections,
+  subjectOfferings,
   subjectResources,
   subjects,
   teachers,
+  teachingAssignments,
+  users,
 } from '../db/schema';
 import { requireAuthentication, requireRole } from '../middleware/auth';
+import type { AppRole } from '../services/tokenService';
+import { resolveCallerAcademicContext } from './academic';
 
 export const resourcesRouter = Router();
 
 function getParam(param: unknown): string {
   return typeof param === 'string' ? param.trim() : '';
 }
+
+/** Subject plus the college that owns it (subject -> department -> institution). */
+async function getSubjectWithCollege(subjectId: string) {
+  return db
+    .select({ id: subjects.id, code: subjects.code, name: subjects.name, credits: subjects.credits, collegeId: departments.institutionId })
+    .from(subjects)
+    .innerJoin(departments, eq(subjects.departmentId, departments.id))
+    .where(eq(subjects.id, subjectId))
+    .get();
+}
+
+/** The caller's college and (for students) their current section. Explicit membership wins. */
+async function getCallerScope(userId: string, role: AppRole) {
+  const ctx = await resolveCallerAcademicContext(userId, role);
+  if (ctx.institutionId) return { collegeId: ctx.institutionId, sectionId: ctx.sectionId };
+  const account = await db.select({ collegeId: users.collegeId }).from(users).where(eq(users.id, userId)).get();
+  return { collegeId: account?.collegeId ?? null, sectionId: null };
+}
+
+async function getTeacherForUser(userId: string) {
+  return db.select().from(teachers).where(eq(teachers.userId, userId)).get();
+}
+
+/** A teacher may manage a subject they are assigned to teach, or one offered to a section they are class teacher of. */
+async function teacherTeachesSubject(teacherId: string, subjectId: string): Promise<boolean> {
+  const assigned = await db
+    .select({ id: teachingAssignments.id })
+    .from(teachingAssignments)
+    .innerJoin(subjectOfferings, eq(teachingAssignments.subjectOfferingId, subjectOfferings.id))
+    .where(and(
+      eq(teachingAssignments.teacherId, teacherId), eq(teachingAssignments.isActive, true),
+      eq(subjectOfferings.subjectId, subjectId), eq(subjectOfferings.isActive, true),
+    ))
+    .get();
+  if (assigned) return true;
+  const classTeacherOf = await db
+    .select({ id: sections.id })
+    .from(sections)
+    .innerJoin(subjectOfferings, eq(subjectOfferings.sectionId, sections.id))
+    .where(and(eq(sections.classTeacherId, teacherId), eq(subjectOfferings.subjectId, subjectId), eq(subjectOfferings.isActive, true)))
+    .get();
+  return Boolean(classTeacherOf);
+}
+
+/** First active teacher assigned to the subject within the given college (used to attribute admin uploads). */
+async function findSubjectTeacher(subjectId: string, collegeId: string): Promise<string | null> {
+  const row = await db
+    .select({ teacherId: teachingAssignments.teacherId })
+    .from(teachingAssignments)
+    .innerJoin(subjectOfferings, eq(teachingAssignments.subjectOfferingId, subjectOfferings.id))
+    .innerJoin(subjects, eq(subjectOfferings.subjectId, subjects.id))
+    .innerJoin(departments, eq(subjects.departmentId, departments.id))
+    .innerJoin(teachers, eq(teachingAssignments.teacherId, teachers.id))
+    .where(and(
+      eq(subjectOfferings.subjectId, subjectId), eq(subjectOfferings.isActive, true),
+      eq(teachingAssignments.isActive, true), eq(teachers.isActive, true),
+      eq(departments.institutionId, collegeId),
+    ))
+    .get();
+  return row?.teacherId ?? null;
+}
+
+const OUT_OF_SCOPE = { error: 'You do not have access to this subject' };
 
 // 1. List Resources for a Subject
 resourcesRouter.get('/subjects/:subjectId', requireAuthentication, async (req, res) => {
@@ -23,11 +93,22 @@ resourcesRouter.get('/subjects/:subjectId', requireAuthentication, async (req, r
 
   const { unit, type } = req.query;
 
-  const subject = await db.select().from(subjects).where(eq(subjects.id, subjectId)).get();
+  const subject = await getSubjectWithCollege(subjectId);
   if (!subject) return res.status(404).json({ error: 'Subject not found' });
 
-  // Optional filters
+  const scope = await getCallerScope(req.auth!.sub, req.auth!.role);
+  if (!scope.collegeId || scope.collegeId !== subject.collegeId) return res.status(403).json(OUT_OF_SCOPE);
+
   const conditions = [eq(subjectResources.subjectId, subjectId)];
+  if (req.auth!.role === 'STUDENT') {
+    // Students only see subjects offered to their own class, and only material for that class (or all classes).
+    const offered = scope.sectionId && await db.select({ id: subjectOfferings.id }).from(subjectOfferings).where(and(
+      eq(subjectOfferings.subjectId, subjectId), eq(subjectOfferings.sectionId, scope.sectionId), eq(subjectOfferings.isActive, true),
+    )).get();
+    if (!offered) return res.status(403).json(OUT_OF_SCOPE);
+    conditions.push(or(isNull(subjectResources.sectionId), eq(subjectResources.sectionId, scope.sectionId!))!);
+  }
+
   if (unit && !Number.isNaN(Number(unit))) {
     conditions.push(eq(subjectResources.unitNumber, Number(unit)));
   }
@@ -74,7 +155,8 @@ const createResourceSchema = z.object({
   description: z.string().trim().optional(),
   resourceType: z.enum(['NOTES', 'SYLLABUS', 'QUESTION_BANK', 'SLIDES', 'OTHER']),
   unitNumber: z.number().int().min(1).max(10).optional().nullable(),
-  fileUrl: z.string().trim().url('Valid file URL is required'),
+  fileUrl: z.string().trim().url('Valid file URL is required').max(2048)
+    .refine((value) => /^https?:\/\//i.test(value), 'File link must start with http:// or https://'),
   fileName: z.string().trim().min(1, 'File name is required'),
   fileSize: z.string().trim().optional(),
   sectionId: z.string().trim().optional().nullable(),
@@ -84,8 +166,11 @@ resourcesRouter.post('/subjects/:subjectId', requireAuthentication, requireRole(
   const subjectId = getParam(req.params.subjectId);
   if (!subjectId) return res.status(400).json({ error: 'Subject ID is required' });
 
-  const subject = await db.select().from(subjects).where(eq(subjects.id, subjectId)).get();
+  const subject = await getSubjectWithCollege(subjectId);
   if (!subject) return res.status(404).json({ error: 'Subject not found' });
+
+  const scope = await getCallerScope(req.auth!.sub, req.auth!.role);
+  if (!scope.collegeId || scope.collegeId !== subject.collegeId) return res.status(403).json(OUT_OF_SCOPE);
 
   const parseResult = createResourceSchema.safeParse(req.body);
   if (!parseResult.success) {
@@ -94,23 +179,31 @@ resourcesRouter.post('/subjects/:subjectId', requireAuthentication, requireRole(
 
   const { title, description, resourceType, unitNumber, fileUrl, fileName, fileSize, sectionId } = parseResult.data;
 
-  // Resolve teacher profile
+  if (sectionId) {
+    const offeredToSection = await db.select({ id: subjectOfferings.id }).from(subjectOfferings).where(and(
+      eq(subjectOfferings.subjectId, subjectId), eq(subjectOfferings.sectionId, sectionId), eq(subjectOfferings.isActive, true),
+    )).get();
+    if (!offeredToSection) return res.status(400).json({ error: 'This subject is not offered to that class' });
+  }
+
   let teacherId = '';
   if (req.auth!.role === 'TEACHER') {
-    const teacher = await db.select().from(teachers).where(eq(teachers.userId, req.auth!.sub)).get();
-    if (!teacher) return res.status(403).json({ error: 'Teacher record not found for user' });
+    const teacher = await getTeacherForUser(req.auth!.sub);
+    if (!teacher?.isActive) return res.status(403).json({ error: 'Teacher record not found for user' });
+    if (!(await teacherTeachesSubject(teacher.id, subjectId))) {
+      return res.status(403).json({ error: 'You can only upload material for subjects you teach' });
+    }
     teacherId = teacher.id;
-  } else if (req.auth!.role === 'ADMIN') {
-    // If admin is uploading, associate with first active faculty or find teacher
-    const firstTeacher = await db.select().from(teachers).where(eq(teachers.isActive, true)).limit(1).get();
-    teacherId = firstTeacher?.id ?? '';
-    if (!teacherId) return res.status(400).json({ error: 'No active teacher profile found to attribute upload' });
+  } else {
+    // Admin uploads are credited to a teacher who actually teaches this subject in this college.
+    teacherId = (await findSubjectTeacher(subjectId, subject.collegeId)) ?? '';
+    if (!teacherId) return res.status(400).json({ error: 'Assign a teacher to this subject before uploading material' });
   }
 
   const resourceId = randomUUID();
   await db.insert(subjectResources).values({
     id: resourceId,
-    institutionId: null,
+    institutionId: subject.collegeId,
     subjectId,
     sectionId: sectionId ?? null,
     uploadedByTeacherId: teacherId,
@@ -147,8 +240,14 @@ resourcesRouter.delete('/:resourceId', requireAuthentication, requireRole('TEACH
   const resource = await db.select().from(subjectResources).where(eq(subjectResources.id, resourceId)).get();
   if (!resource) return res.status(404).json({ error: 'Resource not found' });
 
+  const resourceCollegeId = resource.institutionId ?? (await getSubjectWithCollege(resource.subjectId))?.collegeId ?? null;
+  const scope = await getCallerScope(req.auth!.sub, req.auth!.role);
+  if (!scope.collegeId || scope.collegeId !== resourceCollegeId) {
+    return res.status(403).json({ error: 'You are not authorized to delete this resource' });
+  }
+
   if (req.auth!.role === 'TEACHER') {
-    const teacher = await db.select().from(teachers).where(eq(teachers.userId, req.auth!.sub)).get();
+    const teacher = await getTeacherForUser(req.auth!.sub);
     if (!teacher || teacher.id !== resource.uploadedByTeacherId) {
       return res.status(403).json({ error: 'You are not authorized to delete this resource' });
     }
