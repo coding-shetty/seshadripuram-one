@@ -756,6 +756,8 @@ academicRouter.get('/sections/:sectionId/assessments', requireAuthentication, re
       maxMarks: assessments.maxMarks,
       weightage: assessments.weightage,
       date: assessments.date,
+      description: assessments.description,
+      dueDate: assessments.dueDate,
       subjectId: assessments.subjectId,
       createdAt: assessments.createdAt,
     })
@@ -763,7 +765,9 @@ academicRouter.get('/sections/:sectionId/assessments', requireAuthentication, re
     .where(eq(assessments.sectionId, sectionId))
     .orderBy(desc(assessments.date), desc(assessments.createdAt));
 
-  const allMarks = await db.select({ assessmentId: studentMarks.assessmentId }).from(studentMarks);
+  const allMarks = rows.length
+    ? await db.select({ assessmentId: studentMarks.assessmentId }).from(studentMarks).where(inArray(studentMarks.assessmentId, rows.map((r) => r.id)))
+    : [];
   const marksCountMap = new Map<string, number>();
   for (const m of allMarks) {
     marksCountMap.set(m.assessmentId, (marksCountMap.get(m.assessmentId) || 0) + 1);
@@ -796,6 +800,8 @@ const createAssessmentSchema = z.object({
   maxMarks: z.coerce.number().positive('Max marks must be greater than 0').max(1000),
   weightage: z.coerce.number().int().min(1).max(100).default(100),
   date: z.iso.date(),
+  description: z.string().trim().max(2000).optional(),
+  dueDate: z.iso.date().optional(),
 });
 
 academicRouter.post('/sections/:sectionId/assessments', requireAuthentication, requireRole('TEACHER', 'ADMIN'), async (req, res) => {
@@ -820,7 +826,9 @@ academicRouter.post('/sections/:sectionId/assessments', requireAuthentication, r
     return res.status(400).json({ error: result.error.issues[0]?.message ?? 'Invalid request body' });
   }
 
-  const { title, assessmentType, subjectId, maxMarks, weightage, date } = result.data;
+  const { title, assessmentType, subjectId, maxMarks, weightage, date, description } = result.data;
+  // Assignments always carry a due date (defaults to the assessment date).
+  const dueDate = result.data.dueDate ?? (assessmentType === 'ASSIGNMENT' ? date : undefined);
 
   // Validate subject offering
   const offering = await db
@@ -855,6 +863,8 @@ academicRouter.post('/sections/:sectionId/assessments', requireAuthentication, r
     maxMarks,
     weightage,
     date,
+    description: description || null,
+    dueDate: dueDate ?? null,
     createdById: req.auth!.sub,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -1285,6 +1295,42 @@ academicRouter.post('/leave-requests', requireAuthentication, requireRole('STUDE
 
   const created = await db.select().from(leaveRequests).where(eq(leaveRequests.id, leaveId)).get();
   return res.status(201).json({ leaveRequest: created });
+});
+
+// Student: assignments for their class, with due dates and marks once graded.
+academicRouter.get('/my-assignments', requireAuthentication, requireRole('STUDENT'), async (req, res) => {
+  const ctx = await resolveCallerAcademicContext(req.auth!.sub, req.auth!.role, req.auth!.institutionId);
+  if (!ctx.studentId || !ctx.sectionId) return res.json({ assignments: [] });
+
+  const rows = await db.select({
+    id: assessments.id, title: assessments.title, description: assessments.description,
+    dueDate: assessments.dueDate, date: assessments.date, maxMarks: assessments.maxMarks,
+    subjectName: subjects.name, subjectCode: subjects.code,
+  })
+    .from(assessments)
+    .innerJoin(subjects, eq(assessments.subjectId, subjects.id))
+    .where(and(eq(assessments.sectionId, ctx.sectionId), eq(assessments.assessmentType, 'ASSIGNMENT')))
+    .orderBy(asc(assessments.dueDate), asc(assessments.date));
+
+  const marks = rows.length
+    ? await db.select().from(studentMarks).where(and(inArray(studentMarks.assessmentId, rows.map((r) => r.id)), eq(studentMarks.studentId, ctx.studentId)))
+    : [];
+  const markByAssessment = new Map(marks.map((m) => [m.assessmentId, m]));
+  const today = new Date().toISOString().slice(0, 10);
+
+  return res.json({
+    assignments: rows.map((r) => {
+      const mark = markByAssessment.get(r.id);
+      const dueDate = r.dueDate ?? r.date;
+      return {
+        ...r,
+        dueDate,
+        marksObtained: mark?.marksObtained ?? null,
+        markStatus: mark?.status ?? null,
+        state: mark ? 'GRADED' : dueDate < today ? 'PAST_DUE' : 'DUE',
+      };
+    }),
+  });
 });
 
 // Student views their own leave & OD history

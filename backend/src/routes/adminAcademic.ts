@@ -4,7 +4,7 @@ import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db';
 import {
-  auditLogs, classGroupMembers, departments, enrollments, programs, sections, semesters, students,
+  attendanceRecords, auditLogs, classGroupMembers, departments, enrollments, programs, sections, semesters, students,
   subjectOfferings, subjects, teachers, teachingAssignments, users,
 } from '../db/schema';
 import { requireAuthentication, requireCollege, requireRole } from '../middleware/auth';
@@ -269,4 +269,68 @@ adminAcademicRouter.patch('/teachers/:teacherId', ...guard, async (req, res) => 
   await db.update(teachers).set(changes).where(eq(teachers.id, teacher.id));
   await audit(req, parsed.data.isActive === false ? 'FACULTY_DEACTIVATED' : 'FACULTY_UPDATED', { teacherId: teacher.id, fields: Object.keys(changes) });
   return res.json({ teacherId: teacher.id, ...changes });
+});
+
+// ---------------------------------------------------------------------------
+// Attendance review: present + late count as attended (same rule as students see).
+// ---------------------------------------------------------------------------
+
+interface StudentAttendance { studentId: string; studentNumber: string; fullName: string; sectionId: string; attended: number; total: number; percent: number }
+
+async function attendanceBySection(sectionIds: string[]): Promise<StudentAttendance[]> {
+  if (!sectionIds.length) return [];
+  const roster = await db.select({ studentId: students.id, studentNumber: students.studentId, fullName: students.fullName, sectionId: enrollments.sectionId })
+    .from(enrollments).innerJoin(students, eq(enrollments.studentId, students.id))
+    .where(and(inArray(enrollments.sectionId, sectionIds), eq(enrollments.status, 'ACTIVE'), eq(students.isActive, true)));
+  const totals = await db.select({
+    studentId: attendanceRecords.studentId, total: count(),
+    attended: sql<number>`sum(case when ${attendanceRecords.status} in ('PRESENT','LATE') then 1 else 0 end)`,
+  }).from(attendanceRecords).where(inArray(attendanceRecords.sectionId, sectionIds)).groupBy(attendanceRecords.studentId);
+  const byStudent = new Map(totals.map((t) => [t.studentId, t]));
+  return roster.map((r) => {
+    const t = byStudent.get(r.studentId);
+    const total = Number(t?.total ?? 0);
+    const attended = Number(t?.attended ?? 0);
+    return { ...r, total, attended, percent: total ? Math.round((attended / total) * 1000) / 10 : 100 };
+  });
+}
+
+adminAcademicRouter.get('/attendance-review', ...guard, async (req, res) => {
+  const threshold = Math.min(100, Math.max(1, Number(req.query.threshold) || 75));
+  const classes = await collegeClasses(req.collegeId!);
+  const rows = await attendanceBySection(classes.map((c) => c.sectionId));
+  const labelBySection = new Map(classes.map((c) => [c.sectionId, label(c)]));
+
+  const summary = classes.map((c) => {
+    const inClass = rows.filter((r) => r.sectionId === c.sectionId);
+    const tracked = inClass.filter((r) => r.total > 0);
+    const average = tracked.length ? Math.round((tracked.reduce((sum, r) => sum + r.percent, 0) / tracked.length) * 10) / 10 : null;
+    return {
+      sectionId: c.sectionId, label: label(c), programCode: c.programCode, students: inClass.length,
+      averagePercent: average, belowThreshold: tracked.filter((r) => r.percent < threshold).length,
+    };
+  });
+  const below = rows.filter((r) => r.total > 0 && r.percent < threshold)
+    .sort((a, b) => a.percent - b.percent)
+    .map((r) => ({ ...r, classLabel: labelBySection.get(r.sectionId) ?? '' }));
+  return res.json({ threshold, classes: summary, belowThreshold: below });
+});
+
+adminAcademicRouter.get('/attendance-review/classes/:sectionId', ...guard, async (req, res) => {
+  const info = await classInCollege(req.collegeId!, String(req.params.sectionId));
+  if (!info) return res.status(404).json({ error: 'Class not found' });
+  const rows = (await attendanceBySection([info.sectionId])).sort((a, b) => a.percent - b.percent || a.studentNumber.localeCompare(b.studentNumber));
+  const subjectRows = await db.select({
+    subjectId: attendanceRecords.subjectId, subjectName: subjects.name, total: count(),
+    attended: sql<number>`sum(case when ${attendanceRecords.status} in ('PRESENT','LATE') then 1 else 0 end)`,
+  }).from(attendanceRecords).leftJoin(subjects, eq(attendanceRecords.subjectId, subjects.id))
+    .where(eq(attendanceRecords.sectionId, info.sectionId)).groupBy(attendanceRecords.subjectId, subjects.name);
+  return res.json({
+    class: { sectionId: info.sectionId, label: label(info) },
+    students: rows,
+    bySubject: subjectRows.map((s) => ({
+      subjectName: s.subjectName ?? 'General', total: Number(s.total), attended: Number(s.attended),
+      percent: Number(s.total) ? Math.round((Number(s.attended) / Number(s.total)) * 1000) / 10 : 100,
+    })),
+  });
 });
