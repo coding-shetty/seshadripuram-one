@@ -19,6 +19,8 @@ const PUBLIC_ALLOWLIST = new Set([
   'POST /api/auth/set-password',
   'POST /api/auth/forgot-password',
   'POST /api/auth/reset-password',
+  'POST /api/auth/signup/request',
+  'POST /api/auth/signup/complete',
   'POST /api/auth/login',
   'POST /api/auth/refresh',
   'POST /api/auth/logout',
@@ -33,7 +35,7 @@ const KNOWN_ROOT_MIDDLEWARE = new Set([
   '<anonymous>', // 404 handler
 ]);
 
-const KNOWN_SUBROUTER_PREFIXES = ['/api/auth', '/api/academic', '/api/admin', '/api/class-hub', '/api/resources'];
+const KNOWN_SUBROUTER_PREFIXES = ['/api/auth', '/api/academic', '/api/admin', '/api/class-hub', '/api/resources', '/api/approvals'];
 
 function discoverRoutes(app: any): DiscoveredRoute[] {
   const stack = app.router?.stack ?? app._router?.stack;

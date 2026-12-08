@@ -6,6 +6,7 @@ import '../data/api_auth_repository.dart';
 import '../data/auth_repository.dart';
 import 'auth_providers.dart';
 import 'password_reset_screen.dart';
+import 'student_signup_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -189,9 +190,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 4),
+              OutlinedButton.icon(
+                key: const Key('student-signup'),
+                onPressed: _loading ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StudentSignupScreen())),
+                icon: const Icon(Icons.school_outlined),
+                label: const Text('New student? Create your account'),
+              ),
               TextButton(
                 onPressed: _loading ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivationScreen())),
-                child: const Text('Activate your college account'),
+                child: const Text('Staff: activate your account'),
               ),
             ]),
           ),

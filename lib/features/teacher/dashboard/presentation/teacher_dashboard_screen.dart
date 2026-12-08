@@ -6,6 +6,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/dashboard_components.dart';
 import '../../../../core/widgets/user_profile_sheet.dart';
 import '../../../academic/presentation/academic_providers.dart';
+import '../../../approvals/approvals_data.dart';
 import '../../../auth/presentation/auth_providers.dart';
 
 class TeacherDashboardScreen extends ConsumerWidget {
@@ -19,6 +20,7 @@ class TeacherDashboardScreen extends ConsumerWidget {
     final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'T';
 
     final timetableAsync = ref.watch(timetableProvider);
+    final pendingSignups = ref.watch(pendingSignupsProvider).value?.length ?? 0;
 
     return DashboardShell(
       title: 'Teacher workspace',
@@ -63,6 +65,17 @@ class TeacherDashboardScreen extends ConsumerWidget {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
             children: [
+              if (pendingSignups > 0)
+                SizedBox(
+                  width: 180,
+                  child: StatCard(
+                    label: 'Sign-ups to approve',
+                    value: '$pendingSignups',
+                    icon: Icons.how_to_reg_outlined,
+                    accent: AppColors.crimson,
+                    onTap: () => context.push('/teacher/approvals'),
+                  ),
+                ),
               SizedBox(
                 width: 180,
                 child: StatCard(
@@ -193,6 +206,11 @@ class TeacherDashboardScreen extends ConsumerWidget {
             onPressed: () => context.push('/teacher/marks'),
             icon: const Icon(Icons.grading_outlined),
             label: const Text('Internal marks'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/teacher/approvals'),
+            icon: const Icon(Icons.how_to_reg_outlined),
+            label: Text(pendingSignups > 0 ? 'Student sign-ups ($pendingSignups)' : 'Student sign-ups'),
           ),
           OutlinedButton.icon(
             onPressed: () => context.push('/teacher/leaves'),

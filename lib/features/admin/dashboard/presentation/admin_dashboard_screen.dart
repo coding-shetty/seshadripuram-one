@@ -124,6 +124,11 @@ class AdminDashboardScreen extends ConsumerWidget {
         const SizedBox(height: AppSpacing.sm),
         Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
           OutlinedButton.icon(
+            onPressed: () => context.push('/admin/approvals'),
+            icon: const Icon(Icons.how_to_reg_outlined),
+            label: const Text('Student sign-ups'),
+          ),
+          OutlinedButton.icon(
             onPressed: () => context.push('/admin/faculty'),
             icon: const Icon(Icons.people_outline),
             label: const Text('Faculty & Class Teachers'),

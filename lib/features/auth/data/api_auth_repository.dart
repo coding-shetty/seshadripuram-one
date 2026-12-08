@@ -64,6 +64,25 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<String> requestStudentSignup({required String studentNumber, required String email}) async {
+    final data = await _post('/api/auth/signup/request', {
+      'institutionId': studentNumber.trim(),
+      'email': email.trim(),
+    });
+    return (data['message'] as String?) ?? 'We sent a 6-digit code to your email.';
+  }
+
+  @override
+  Future<String> completeStudentSignup({required String studentNumber, required String otp, required String password}) async {
+    final data = await _post('/api/auth/signup/complete', {
+      'institutionId': studentNumber.trim(),
+      'otp': otp.trim(),
+      'password': password,
+    });
+    return (data['message'] as String?) ?? 'Account created. Your class teacher will approve it soon.';
+  }
+
+  @override
   Future<void> setPassword({required String institutionId, required String activationGrant, required String password}) async {
     await _post('/api/auth/set-password', {
       'institutionId': institutionId,

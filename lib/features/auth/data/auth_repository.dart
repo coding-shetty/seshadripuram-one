@@ -20,6 +20,16 @@ abstract class AuthRepository {
     required String otp,
     required String password,
   });
+  /// Student self sign-up, step 1: emails a code to the student's personal email.
+  /// Returns the server's message (it names the masked email).
+  Future<String> requestStudentSignup({required String studentNumber, required String email});
+  /// Step 2: verifies the code and sets a password. The account then waits
+  /// for approval by the class teacher or HOD before the student can sign in.
+  Future<String> completeStudentSignup({
+    required String studentNumber,
+    required String otp,
+    required String password,
+  });
   Future<AppUser?> restoreSession();
   Future<void> logout();
 }
