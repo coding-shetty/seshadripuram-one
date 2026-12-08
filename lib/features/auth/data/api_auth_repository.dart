@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/storage/secure_storage_service.dart';
@@ -46,6 +47,20 @@ class ApiAuthRepository implements AuthRepository {
       value: data['activationGrant'] as String,
       expiresIn: Duration(seconds: (data['expiresInSeconds'] as num).toInt()),
     );
+  }
+
+  @override
+  Future<void> requestPasswordReset(String institutionId) async {
+    await _post('/api/auth/forgot-password', {'institutionId': institutionId.trim()});
+  }
+
+  @override
+  Future<void> resetPassword({required String institutionId, required String otp, required String password}) async {
+    await _post('/api/auth/reset-password', {
+      'institutionId': institutionId.trim(),
+      'otp': otp.trim(),
+      'password': password,
+    });
   }
 
   @override
@@ -134,8 +149,9 @@ class ApiAuthRepository implements AuthRepository {
       if (error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.receiveTimeout ||
           error.type == DioExceptionType.connectionError) {
-        throw AuthException(
-            'Cannot reach backend at ${AppConfig.baseUrl}. Please check if npm run dev is running.');
+        throw AuthException(kReleaseMode
+            ? 'Cannot reach the server. Check your internet connection and try again in a minute.'
+            : 'Cannot reach backend at ${AppConfig.baseUrl}. Please check if npm run dev is running.');
       }
       final message = error.message != null && error.message!.isNotEmpty
           ? error.message!

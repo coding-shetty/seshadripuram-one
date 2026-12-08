@@ -17,6 +17,8 @@ const PUBLIC_ALLOWLIST = new Set([
   'POST /api/auth/request-activation',
   'POST /api/auth/verify-otp',
   'POST /api/auth/set-password',
+  'POST /api/auth/forgot-password',
+  'POST /api/auth/reset-password',
   'POST /api/auth/login',
   'POST /api/auth/refresh',
   'POST /api/auth/logout',

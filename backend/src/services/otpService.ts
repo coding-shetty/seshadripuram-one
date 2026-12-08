@@ -52,7 +52,7 @@ export class SmtpOtpService implements OtpService {
         otp,
         '',
         'This code expires in 10 minutes and can be used only once.',
-        'If you did not request account activation, you can ignore this email.',
+        'If you did not request this code, you can ignore this email.',
       ].join('\n'),
     });
   }
@@ -96,7 +96,7 @@ export class ResendOtpService implements OtpService {
           otp,
           '',
           'This code expires in 10 minutes and can be used only once.',
-          'If you did not request account activation, you can ignore this email.',
+          'If you did not request this code, you can ignore this email.',
         ].join('\n'),
       }),
     });

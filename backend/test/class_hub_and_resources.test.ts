@@ -473,6 +473,11 @@ describe('Admin Faculty Management, Class Hub, and Subject Resources', () => {
   });
 
   describe('Subject Notes & Digital Study Resources', () => {
+    beforeEach(async () => {
+      // Materials are scoped to subjects actually offered to a class; the class teacher of BCA 4A may manage them.
+      await db.insert(subjectOfferings).values({ id: randomUUID(), subjectId: subId, sectionId: secId, semesterId: semId, isActive: true });
+    });
+
     it('allows teacher to upload study notes with unit numbers', async () => {
       const res = await request(app)
         .post(`/api/resources/subjects/${subId}`)

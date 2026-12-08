@@ -204,6 +204,23 @@ const refreshSchema = z.object({
   refreshToken: z.string().trim().min(1, "Refresh token is required"),
 });
 
+const forgotPasswordSchema = z.object({
+  institutionId: z.string().trim().min(1, "Institution ID is required").max(254),
+});
+
+const resetPasswordSchema = z.object({
+  institutionId: z.string().trim().min(1, "Institution ID, code and a 12-character password are required").max(254),
+  otp: z.string().trim().regex(/^\d{6}$/, "Institution ID, code and a 12-character password are required"),
+  password: z.string().min(12, "Password must be at least 12 characters").refine((value) => Buffer.byteLength(value, "utf8") <= 72, "Password must be at most 72 UTF-8 bytes"),
+});
+
+/** Reset codes live in the same table as activation codes under a separate key, so neither can be used for the other. */
+function resetChallengeKey(canonicalInstitutionId: string): string {
+  return `reset:${canonicalInstitutionId.trim().toLowerCase()}`;
+}
+
+const GENERIC_RESET_MESSAGE = "If the account exists and is activated, a reset code will be sent to its registered email";
+
 const logoutSchema = z.object({
   refreshToken: z.string().trim().optional(),
 });
@@ -411,6 +428,119 @@ export function createAuthRouter(options: AuthRouterOptions = {}): Router {
     });
     if (!activated) return res.status(401).json({ error: "Activation verification is required" });
     await audit("ACTIVATION_COMPLETED", `Account activated for ${identity.userId}`, identity.collegeId);
+    return res.status(204).send();
+  });
+
+  const forgotPasswordLimiter = rateLimit({
+    store: new DatabaseRateLimitStore('forgotPassword'),
+    windowMs: config.rateLimits.windowMs,
+    max: config.rateLimits.activationMax,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => {
+      const clientIp = ipKeyGenerator(req.ip ?? "127.0.0.1");
+      const institutionId = typeof req.body?.institutionId === "string" ? req.body.institutionId.trim().toLowerCase() : "";
+      return `${clientIp}:${institutionId}`;
+    },
+    skip: shouldSkip,
+    message: { error: "Too many reset requests. Please try again later." },
+  });
+
+  const resetPasswordLimiter = rateLimit({
+    store: new DatabaseRateLimitStore('resetPassword'),
+    windowMs: config.rateLimits.windowMs,
+    max: config.rateLimits.verifyOtpMax,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => {
+      const clientIp = ipKeyGenerator(req.ip ?? "127.0.0.1");
+      const institutionId = typeof req.body?.institutionId === "string" ? req.body.institutionId.trim().toLowerCase() : "";
+      return `${clientIp}:${institutionId}`;
+    },
+    skip: shouldSkip,
+    message: { error: "Too many reset attempts. Please try again later." },
+  });
+
+  router.post("/forgot-password", authIpLimiter, forgotPasswordLimiter, async (req, res) => {
+    const result = forgotPasswordSchema.safeParse(req.body ?? {});
+    if (!result.success) {
+      return res.status(400).json({ error: result.error.issues[0]?.message ?? "Institution ID is required" });
+    }
+
+    try {
+      const identity = await resolveIdentity(result.data.institutionId);
+      // Only activated accounts can reset; everything else gets the same reply so IDs can't be probed.
+      if (!identity || !identity.isActive || identity.accountStatus !== "ACTIVE" || !identity.contactEmail) {
+        return res.status(202).json({ message: GENERIC_RESET_MESSAGE });
+      }
+
+      const otp = otpService.generateOtp();
+      const otpHash = await bcrypt.hash(otp, 12);
+      const expiresAt = Date.now() + otpExpiryMs;
+      await db.insert(otpSessions).values({
+        institutionId: resetChallengeKey(identity.institutionId),
+        otpHash,
+        expiresAt,
+      }).onConflictDoUpdate({
+        target: otpSessions.institutionId,
+        set: { otpHash, expiresAt, attempts: 0 },
+      });
+      await otpService.sendOtp(identity.contactEmail, otp);
+      await audit("PASSWORD_RESET_REQUESTED", `Password reset code requested for ${identity.userId}`, identity.collegeId);
+      return res.status(202).json({ message: GENERIC_RESET_MESSAGE });
+    } catch {
+      return res.status(503).json({ error: "Password reset is temporarily unavailable" });
+    }
+  });
+
+  router.post("/reset-password", authIpLimiter, resetPasswordLimiter, async (req, res) => {
+    const result = resetPasswordSchema.safeParse(req.body ?? {});
+    if (!result.success) {
+      return res.status(400).json({ error: result.error.issues[0]?.message ?? "Institution ID, code and a 12-character password are required" });
+    }
+    const { institutionId, otp, password } = result.data;
+    const invalid = () => res.status(400).json({ error: "Reset code is invalid or expired" });
+
+    const identity = await resolveIdentity(institutionId);
+    if (!identity?.userId) return invalid();
+    const key = resetChallengeKey(identity.institutionId);
+
+    const challenge = await db.select().from(otpSessions).where(eq(otpSessions.institutionId, key)).get();
+    if (!challenge || Date.now() > challenge.expiresAt || challenge.attempts >= 5) {
+      if (challenge) await db.delete(otpSessions).where(eq(otpSessions.institutionId, key));
+      return invalid();
+    }
+    if (!(await bcrypt.compare(otp, challenge.otpHash))) {
+      await db.update(otpSessions).set({ attempts: sql`${otpSessions.attempts} + 1` })
+        .where(and(eq(otpSessions.institutionId, key), eq(otpSessions.otpHash, challenge.otpHash)));
+      return invalid();
+    }
+    if (!identity.isActive || identity.accountStatus !== "ACTIVE") {
+      await db.delete(otpSessions).where(eq(otpSessions.institutionId, key));
+      return invalid();
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    const now = Date.now();
+    const reset = await db.transaction(async (tx) => {
+      // Consume the code atomically so two parallel requests cannot both use it.
+      const consumed = await tx.delete(otpSessions).where(and(
+        eq(otpSessions.institutionId, key), eq(otpSessions.otpHash, challenge.otpHash),
+        gt(otpSessions.expiresAt, now), lt(otpSessions.attempts, 5),
+      )).returning({ id: otpSessions.institutionId });
+      if (!consumed.length) return false;
+      const updated = await tx.update(users).set({ passwordHash }).where(and(
+        eq(users.id, identity.userId), eq(users.accountStatus, "ACTIVE"), eq(users.isActive, true),
+      )).returning({ id: users.id });
+      if (updated.length !== 1) return false;
+      // Sign the account out everywhere: whoever knew the old password loses access.
+      await tx.update(authSessions).set({ revokedAt: now })
+        .where(and(eq(authSessions.userId, identity.userId), isNull(authSessions.revokedAt)));
+      return true;
+    });
+    if (!reset) return invalid();
+
+    await audit("PASSWORD_RESET_COMPLETED", `Password reset for ${identity.userId}`, identity.collegeId);
     return res.status(204).send();
   });
 

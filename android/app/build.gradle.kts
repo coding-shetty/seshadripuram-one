@@ -4,7 +4,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val releaseApplicationId = System.getenv("ANDROID_APPLICATION_ID")
+// Permanent store identity. Never change after the first Play Store release.
+val defaultApplicationId = "in.seshadripuram.one"
+val releaseApplicationId = System.getenv("ANDROID_APPLICATION_ID")?.takeIf { it.isNotBlank() } ?: defaultApplicationId
 val releaseStoreFile = System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
 val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
@@ -14,15 +16,15 @@ val hasReleaseSigning = listOf(releaseStoreFile, releaseStorePassword, releaseKe
 
 gradle.taskGraph.whenReady {
     if (allTasks.any { it.name == "assembleRelease" || it.name == "bundleRelease" }) {
-        require(!releaseApplicationId.isNullOrBlank() && !releaseApplicationId.startsWith("com.example.")) {
-            "Set a college-approved ANDROID_APPLICATION_ID for release builds."
+        require(!releaseApplicationId.startsWith("com.example.")) {
+            "ANDROID_APPLICATION_ID must not be a com.example placeholder."
         }
         require(hasReleaseSigning) { "Release signing environment variables are required; debug keys are never used for releases." }
     }
 }
 
 android {
-    namespace = "com.example.seshadripuram_one"
+    namespace = "in.seshadripuram.one"
     // Native dependencies require API 37; AGP/Gradle are pinned alongside it.
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
@@ -33,7 +35,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = releaseApplicationId ?: "com.example.seshadripuram_one"
+        applicationId = releaseApplicationId
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

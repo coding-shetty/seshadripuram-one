@@ -143,7 +143,7 @@ Apply a suitable web Content Security Policy and test secure storage in supporte
 browsers; do not add third-party scripts that can access browser credentials.
 
 Android:
-- Set `ANDROID_APPLICATION_ID` to the college-approved unique app ID.
+- The app ID defaults to `in.seshadripuram.one` (permanent once published). `ANDROID_APPLICATION_ID` is only an override.
 - Provision a private keystore outside Git. Back it up securely; losing it affects
   updates. Supply `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`,
   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` as protected build environment values.

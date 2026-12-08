@@ -12,6 +12,14 @@ abstract class AuthRepository {
     required String activationGrant,
     required String password,
   });
+  /// Sends a reset code to an activated account's registered email.
+  Future<void> requestPasswordReset(String institutionId);
+  /// Verifies the emailed code and sets a new password. Signs out all devices.
+  Future<void> resetPassword({
+    required String institutionId,
+    required String otp,
+    required String password,
+  });
   Future<AppUser?> restoreSession();
   Future<void> logout();
 }
