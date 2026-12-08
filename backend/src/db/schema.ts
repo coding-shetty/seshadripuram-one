@@ -13,7 +13,12 @@ export const users = sqliteTable("users", {
   isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
   createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
   updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
-}, (table) => [uniqueIndex("users_institution_id_unique").on(table.institutionId), index("users_college_idx").on(table.collegeId)]);
+}, (table) => [
+  uniqueIndex("users_institution_id_unique").on(table.institutionId),
+  index("users_college_idx").on(table.collegeId),
+  // One email can belong to only one account (case-insensitive).
+  uniqueIndex("users_contact_email_unique").on(sql`lower(${table.contactEmail})`),
+]);
 
 export const students = sqliteTable("students", {
   id: text("id").primaryKey(),
@@ -52,6 +57,8 @@ export const otpSessions = sqliteTable("otp_sessions", {
   otpHash: text("otp_hash").notNull(),
   expiresAt: integer("expires_at").notNull(),
   attempts: integer("attempts").notNull().default(0),
+  // Self sign-up: the personal email the code was sent to, bound on success.
+  pendingEmail: text("pending_email"),
 });
 
 export const activationGrants = sqliteTable("activation_grants", {
@@ -97,6 +104,7 @@ export const departments = sqliteTable('departments', {
   institutionId: text('institution_id').notNull().references(() => institutions.id),
   code: text('code').notNull(),
   name: text('name').notNull(),
+  hodTeacherId: text('hod_teacher_id').references(() => teachers.id),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
   createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
@@ -149,6 +157,8 @@ export const sections = sqliteTable('sections', {
   semesterId: text('semester_id').notNull().references(() => semesters.id),
   name: text('name').notNull(),
   capacity: integer('capacity'),
+  room: text('room'),
+  floor: text('floor'),
   classTeacherId: text('class_teacher_id').references(() => teachers.id),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
 }, (table) => [
@@ -189,6 +199,8 @@ export const enrollments = sqliteTable('enrollments', {
   academicYearId: text('academic_year_id').notNull().references(() => academicYears.id),
   semesterId: text('semester_id').notNull().references(() => semesters.id),
   status: text('status').notNull().default('ACTIVE'), // ACTIVE | COMPLETED | TRANSFERRED | WITHDRAWN
+  // True when the section was inferred during import and an admin should confirm it.
+  needsReview: integer('needs_review', { mode: 'boolean' }).notNull().default(false),
   enrolledAt: text('enrolled_at').default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
   uniqueIndex('enrollments_student_section_semester_unique').on(table.studentId, table.sectionId, table.semesterId),
@@ -303,6 +315,8 @@ export const assessments = sqliteTable('assessments', {
   maxMarks: real('max_marks').notNull(),
   weightage: integer('weightage').notNull().default(100),
   date: text('date').notNull(),
+  description: text('description'),
+  dueDate: text('due_date'), // 'YYYY-MM-DD', used by ASSIGNMENT
   createdById: text('created_by_id').references(() => users.id),
   createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
   updatedAt: text('updated_at').default(sql`CURRENT_TIMESTAMP`),

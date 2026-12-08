@@ -15,7 +15,7 @@ const app = createApp();
 async function account(status = 'ACTIVE') {
   const id = randomUUID();
   await db.insert(users).values({ id, institutionId: id, role: 'ADMIN', accountStatus: status,
-    passwordHash: await bcrypt.hash('safe-password-123', 4), contactEmail: 'test@example.test' });
+    passwordHash: await bcrypt.hash('safe-password-123', 4), contactEmail: `${id}@example.test` });
   return id;
 }
 
