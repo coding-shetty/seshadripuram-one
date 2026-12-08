@@ -301,7 +301,7 @@ class _TeacherMarksScreenState extends ConsumerState<TeacherMarksScreen> {
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: AppColors.navy900.withValues(alpha: 0.1)),
+              side: BorderSide(color: AppColors.purple900.withValues(alpha: 0.1)),
             ),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
@@ -403,7 +403,7 @@ class _TeacherMarksScreenState extends ConsumerState<TeacherMarksScreen> {
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
-                              side: BorderSide(color: AppColors.navy900.withValues(alpha: 0.1)),
+                              side: BorderSide(color: AppColors.purple900.withValues(alpha: 0.1)),
                             ),
                             child: const Padding(
                               padding: EdgeInsets.all(AppSpacing.xl),
@@ -513,7 +513,7 @@ class _AssessmentRosterTable extends ConsumerWidget {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: AppColors.navy900.withValues(alpha: 0.1)),
+            side: BorderSide(color: AppColors.purple900.withValues(alpha: 0.1)),
           ),
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -567,7 +567,7 @@ class _AssessmentRosterTable extends ConsumerWidget {
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                     decoration: BoxDecoration(
-                      border: Border(bottom: BorderSide(color: AppColors.navy900.withValues(alpha: 0.08))),
+                      border: Border(bottom: BorderSide(color: AppColors.purple900.withValues(alpha: 0.08))),
                     ),
                     child: Row(
                       children: [

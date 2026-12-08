@@ -73,3 +73,7 @@ backend/coverage/
 .env
 .env.*
 !.env.example
+
+# Local-only: student personal data and preview config
+private-data/
+.claude/launch.json

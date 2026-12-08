@@ -150,7 +150,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     backgroundColor: AppColors.gold500,
                     child: Text(
                       user?.name.isNotEmpty == true ? user!.name[0].toUpperCase() : 'U',
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.navy950),
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.purple950),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -252,7 +252,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
-                  secondary: const Icon(Icons.groups_outlined, color: AppColors.navy700),
+                  secondary: const Icon(Icons.groups_outlined, color: AppColors.purple700),
                   title: const Text('Class Hub Discussions'),
                   subtitle: const Text('Replies, questions, and announcements in class group'),
                   value: _notificationsClassHub,
@@ -316,7 +316,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
-                  secondary: const Icon(Icons.fingerprint, color: AppColors.navy700),
+                  secondary: const Icon(Icons.fingerprint, color: AppColors.purple700),
                   title: const Text('Biometric / PIN App Lock'),
                   subtitle: const Text('Require confirmation on launch'),
                   value: _biometricLock,

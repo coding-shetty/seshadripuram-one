@@ -44,14 +44,14 @@ class AdminDashboardScreen extends ConsumerWidget {
             borderRadius: BorderRadius.circular(20),
             child: CircleAvatar(
               backgroundColor: AppColors.gold500,
-              child: Text(initial, style: const TextStyle(color: AppColors.navy950, fontWeight: FontWeight.w800)),
+              child: Text(initial, style: const TextStyle(color: AppColors.purple950, fontWeight: FontWeight.w800)),
             ),
           ),
         ),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Card(
-          color: AppColors.navy900,
+          color: AppColors.purple900,
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Row(children: [
@@ -77,7 +77,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                   label: 'Active students',
                   value: '${stats.activeStudents}',
                   icon: Icons.school_outlined,
-                  accent: AppColors.navy800,
+                  accent: AppColors.purple800,
                 ),
               ),
               SizedBox(

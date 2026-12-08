@@ -71,11 +71,11 @@ class _FeatureContent extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const DemoDataBanner(),
       Card(
-        color: AppColors.navy900,
+        color: AppColors.purple900,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Row(children: [
-            Container(width: 52, height: 52, decoration: BoxDecoration(color: AppColors.gold500, borderRadius: BorderRadius.circular(16)), child: Icon(icon, color: AppColors.navy950, size: 28)),
+            Container(width: 52, height: 52, decoration: BoxDecoration(color: AppColors.gold500, borderRadius: BorderRadius.circular(16)), child: Icon(icon, color: AppColors.purple950, size: 28)),
             const SizedBox(width: AppSpacing.md),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('A clear view of your campus life', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)),
@@ -172,7 +172,7 @@ class _ScoreRow extends StatelessWidget {
   final String score;
   final String status;
   @override
-  Widget build(BuildContext context) => Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(subject, style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 4), Text(status, style: Theme.of(context).textTheme.bodySmall)])), Text(score, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.navy900, fontWeight: FontWeight.w800))]);
+  Widget build(BuildContext context) => Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(subject, style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 4), Text(status, style: Theme.of(context).textTheme.bodySmall)])), Text(score, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.purple900, fontWeight: FontWeight.w800))]);
 }
 
 class _Assignments extends StatelessWidget {
@@ -181,7 +181,7 @@ class _Assignments extends StatelessWidget {
   Widget build(BuildContext context) => const DashboardSection(title: 'This week', child: Column(children: [
         _AssignmentRow(title: 'Responsive portfolio', subject: 'Web Technology', due: 'Due 26 Aug', color: AppColors.gold500),
         Divider(height: 24),
-        _AssignmentRow(title: 'Normalization case study', subject: 'Database Systems', due: 'Due 29 Aug', color: AppColors.navy700),
+        _AssignmentRow(title: 'Normalization case study', subject: 'Database Systems', due: 'Due 29 Aug', color: AppColors.purple700),
         Divider(height: 24),
         _AssignmentRow(title: 'Agile reflection', subject: 'Software Engineering', due: 'Submitted', color: AppColors.success),
       ]));
@@ -217,7 +217,7 @@ class _StructureRow extends StatelessWidget {
   final String label;
   final String value;
   @override
-  Widget build(BuildContext context) => Row(children: [Icon(icon, color: AppColors.navy700), const SizedBox(width: AppSpacing.md), Expanded(child: Text(label, style: Theme.of(context).textTheme.titleMedium)), Text(value, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700))]);
+  Widget build(BuildContext context) => Row(children: [Icon(icon, color: AppColors.purple700), const SizedBox(width: AppSpacing.md), Expanded(child: Text(label, style: Theme.of(context).textTheme.titleMedium)), Text(value, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700))]);
 }
 
 class _Audit extends StatelessWidget {

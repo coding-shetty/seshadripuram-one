@@ -257,7 +257,7 @@ class _ResourceCard extends StatelessWidget {
       case 'SLIDES':
         return Colors.purple;
       default:
-        return AppColors.navy800;
+        return AppColors.purple800;
     }
   }
 
@@ -304,7 +304,7 @@ class _ResourceCard extends StatelessWidget {
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 11,
-                                  color: AppColors.navy950,
+                                  color: AppColors.purple950,
                                 ),
                               ),
                             ),
@@ -378,7 +378,7 @@ class _ResourceCard extends StatelessWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('Document link copied: ${resource.fileUrl}'),
-                        backgroundColor: AppColors.navy800,
+                        backgroundColor: AppColors.purple800,
                       ),
                     );
                   },

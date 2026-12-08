@@ -330,7 +330,7 @@ class _StudentsRosterView extends ConsumerWidget {
           children: [
             // Quick action bar & stats
             Card(
-              color: AppColors.navy900,
+              color: AppColors.purple900,
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: Row(
@@ -438,7 +438,7 @@ class _StudentsRosterView extends ConsumerWidget {
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.gold500,
-                  foregroundColor: AppColors.navy950,
+                  foregroundColor: AppColors.purple950,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 onPressed: isSubmitting ? null : () => onSubmit(students),
@@ -446,7 +446,7 @@ class _StudentsRosterView extends ConsumerWidget {
                     ? const SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.navy950),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.purple950),
                       )
                     : const Icon(Icons.check_circle_outline),
                 label: Text(

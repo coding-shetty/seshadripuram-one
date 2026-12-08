@@ -199,7 +199,7 @@ class _PreviewResult extends StatelessWidget {
 }
 
 class _ResultCard extends StatelessWidget {
-  const _ResultCard({required this.title, required this.child, this.color = AppColors.navy800});
+  const _ResultCard({required this.title, required this.child, this.color = AppColors.purple800});
 
   final String title;
   final Widget child;

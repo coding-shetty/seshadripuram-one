@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
+/// Brand colours taken from the Seshadripuram College website (spmcollege.ac.in).
 abstract final class AppColors {
-  static const navy950 = Color(0xFF07111F);
-  static const navy900 = Color(0xFF0B1B2B);
-  static const navy800 = Color(0xFF12304A);
-  static const navy700 = Color(0xFF1B4565);
-  static const gold500 = Color(0xFFD7A928);
-  static const gold300 = Color(0xFFF0CE63);
-  static const paper = Color(0xFFF7F9FC);
+  static const purple950 = Color(0xFF1C0828); // darkest text / dark surfaces
+  static const purple900 = Color(0xFF2B0C3D);
+  static const purple800 = Color(0xFF3F1056); // college purple (logo ring, college name)
+  static const purple700 = Color(0xFF5B2479);
+  static const gold500 = Color(0xFFF8B048); // college gold accent
+  static const gold300 = Color(0xFFFBD08F);
+  static const crimson = Color(0xFFA51C30); // college crimson (course labels)
+  static const steelBlue = Color(0xFF286394); // college steel blue (course labels)
+  static const paper = Color(0xFFF9F7FB);
   static const ink = Color(0xFF17212B);
   static const muted = Color(0xFF64748B);
   static const success = Color(0xFF1F9D68);
@@ -33,16 +36,16 @@ abstract final class AppRadii {
 class AppTheme {
   static ThemeData get lightTheme {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.navy800,
+      seedColor: AppColors.purple800,
       brightness: Brightness.light,
     ).copyWith(
-      primary: AppColors.navy800,
+      primary: AppColors.purple800,
       onPrimary: Colors.white,
       secondary: AppColors.gold500,
-      onSecondary: AppColors.navy950,
+      onSecondary: AppColors.purple950,
       surface: Colors.white,
       onSurface: AppColors.ink,
-      surfaceContainerHighest: const Color(0xFFE9EEF5),
+      surfaceContainerHighest: const Color(0xFFEFE9F3),
       error: AppColors.danger,
     );
 
@@ -52,19 +55,19 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.paper,
-      fontFamily: 'Roboto',
+      fontFamily: 'Outfit',
       textTheme: baseText.copyWith(
         headlineLarge: baseText.headlineLarge?.copyWith(
-          color: AppColors.navy950,
+          color: AppColors.purple950,
           fontWeight: FontWeight.w800,
           letterSpacing: -1.0,
         ),
         headlineSmall: baseText.headlineSmall?.copyWith(
-          color: AppColors.navy950,
+          color: AppColors.purple950,
           fontWeight: FontWeight.w800,
         ),
         titleLarge: baseText.titleLarge?.copyWith(
-          color: AppColors.navy950,
+          color: AppColors.purple950,
           fontWeight: FontWeight.w700,
         ),
         titleMedium: baseText.titleMedium?.copyWith(
@@ -81,7 +84,7 @@ class AppTheme {
         ),
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.navy900,
+        backgroundColor: AppColors.purple900,
         foregroundColor: Colors.white,
         centerTitle: false,
         elevation: 0,
@@ -107,7 +110,7 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.navy800,
+          backgroundColor: AppColors.purple800,
           foregroundColor: Colors.white,
           minimumSize: const Size.fromHeight(52),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
@@ -116,9 +119,9 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.navy800,
+          foregroundColor: AppColors.purple800,
           minimumSize: const Size.fromHeight(48),
-          side: const BorderSide(color: AppColors.navy700),
+          side: const BorderSide(color: AppColors.purple700),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
         ),
       ),
@@ -141,12 +144,12 @@ class AppTheme {
       brightness: Brightness.dark,
     ).copyWith(
       primary: AppColors.gold500,
-      onPrimary: AppColors.navy950,
+      onPrimary: AppColors.purple950,
       secondary: AppColors.gold300,
-      onSecondary: AppColors.navy950,
-      surface: const Color(0xFF0F1E2E),
-      onSurface: const Color(0xFFF1F5F9),
-      surfaceContainerHighest: const Color(0xFF16283C),
+      onSecondary: AppColors.purple950,
+      surface: const Color(0xFF241033),
+      onSurface: const Color(0xFFF5F0F8),
+      surfaceContainerHighest: const Color(0xFF331846),
       error: const Color(0xFFF87171),
     );
 
@@ -155,8 +158,8 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.navy950,
-      fontFamily: 'Roboto',
+      scaffoldBackgroundColor: AppColors.purple950,
+      fontFamily: 'Outfit',
       textTheme: baseText.copyWith(
         headlineLarge: baseText.headlineLarge?.copyWith(
           color: Colors.white,
@@ -186,7 +189,7 @@ class AppTheme {
         ),
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFF0A1624),
+        backgroundColor: Color(0xFF1C0828),
         foregroundColor: Colors.white,
         centerTitle: false,
         elevation: 0,
@@ -194,15 +197,15 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFF0F1E2E),
+        fillColor: const Color(0xFF2A1238),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
-          borderSide: const BorderSide(color: Color(0xFF1E354D)),
+          borderSide: const BorderSide(color: Color(0xFF452259)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
-          borderSide: const BorderSide(color: Color(0xFF1E354D)),
+          borderSide: const BorderSide(color: Color(0xFF452259)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
@@ -213,7 +216,7 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.gold500,
-          foregroundColor: AppColors.navy950,
+          foregroundColor: AppColors.purple950,
           minimumSize: const Size.fromHeight(52),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
@@ -223,20 +226,20 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.gold300,
           minimumSize: const Size.fromHeight(48),
-          side: const BorderSide(color: Color(0xFF334E68)),
+          side: const BorderSide(color: Color(0xFF5B2E73)),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
         ),
       ),
       cardTheme: CardThemeData(
-        color: const Color(0xFF0F1E2E),
+        color: const Color(0xFF2A1238),
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
-          side: const BorderSide(color: Color(0xFF1E354D)),
+          side: const BorderSide(color: Color(0xFF452259)),
         ),
       ),
-      dividerTheme: const DividerThemeData(color: Color(0xFF1E354D), thickness: 1),
+      dividerTheme: const DividerThemeData(color: Color(0xFF452259), thickness: 1),
     );
   }
 }

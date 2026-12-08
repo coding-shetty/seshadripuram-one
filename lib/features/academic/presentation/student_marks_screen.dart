@@ -220,7 +220,7 @@ class StudentMarksScreen extends ConsumerWidget {
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(color: AppColors.navy900.withValues(alpha: 0.1)),
+                      side: BorderSide(color: AppColors.purple900.withValues(alpha: 0.1)),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.xl),
@@ -285,7 +285,7 @@ class _SubjectGradeCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: AppColors.navy900.withValues(alpha: 0.1)),
+        side: BorderSide(color: AppColors.purple900.withValues(alpha: 0.1)),
       ),
       child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 4),

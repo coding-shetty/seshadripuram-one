@@ -36,14 +36,14 @@ class TeacherDashboardScreen extends ConsumerWidget {
             borderRadius: BorderRadius.circular(20),
             child: CircleAvatar(
               backgroundColor: AppColors.gold500,
-              child: Text(initial, style: const TextStyle(color: AppColors.navy950, fontWeight: FontWeight.w800)),
+              child: Text(initial, style: const TextStyle(color: AppColors.purple950, fontWeight: FontWeight.w800)),
             ),
           ),
         ),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Card(
-          color: AppColors.navy900,
+          color: AppColors.purple900,
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Row(children: [
@@ -89,7 +89,7 @@ class TeacherDashboardScreen extends ConsumerWidget {
                   label: 'Internal marks',
                   value: 'Gradebook',
                   icon: Icons.grading_outlined,
-                  accent: AppColors.navy800,
+                  accent: AppColors.purple800,
                   onTap: () => context.push('/teacher/marks'),
                 ),
               ),
@@ -99,7 +99,7 @@ class TeacherDashboardScreen extends ConsumerWidget {
                   label: 'Class Hub',
                   value: 'Classroom',
                   icon: Icons.groups_outlined,
-                  accent: AppColors.navy700,
+                  accent: AppColors.purple700,
                   onTap: () => context.push('/teacher/class-hub'),
                 ),
               ),
@@ -173,7 +173,7 @@ class TeacherDashboardScreen extends ConsumerWidget {
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.gold500,
-              foregroundColor: AppColors.navy950,
+              foregroundColor: AppColors.purple950,
             ),
             onPressed: () => context.push('/teacher/class-hub'),
             icon: const Icon(Icons.groups_outlined),

@@ -69,7 +69,7 @@ class AdminAuditLogsScreen extends ConsumerWidget {
                                 ? AppColors.gold500.withAlpha(30)
                                 : isAttendance
                                     ? AppColors.success.withAlpha(30)
-                                    : AppColors.navy800.withAlpha(30),
+                                    : AppColors.purple800.withAlpha(30),
                             child: Icon(
                               isSecurity
                                   ? Icons.shield_outlined
@@ -80,7 +80,7 @@ class AdminAuditLogsScreen extends ConsumerWidget {
                                   ? AppColors.gold500
                                   : isAttendance
                                       ? AppColors.success
-                                      : AppColors.navy800,
+                                      : AppColors.purple800,
                               size: 20,
                             ),
                           ),
@@ -94,7 +94,7 @@ class AdminAuditLogsScreen extends ConsumerWidget {
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: AppColors.navy950.withAlpha(15),
+                                        color: AppColors.purple950.withAlpha(15),
                                         borderRadius: BorderRadius.circular(4),
                                       ),
                                       child: Text(
