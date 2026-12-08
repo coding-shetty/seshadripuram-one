@@ -17,6 +17,7 @@ import '../../features/admin/audit/presentation/admin_audit_logs_screen.dart';
 import '../../features/admin/dashboard/presentation/admin_dashboard_screen.dart';
 import '../../features/admin/imports/presentation/admin_import_screen.dart';
 import '../../features/admin/presentation/admin_faculty_screen.dart';
+import '../../features/admin/academic/admin_classes_screen.dart';
 import '../../features/academic/presentation/class_hub_screen.dart';
 import '../../features/academic/presentation/subject_resources_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
@@ -121,7 +122,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/admin/approvals', builder: (context, state) => const StudentApprovalsScreen()),
       GoRoute(path: '/admin/faculty', builder: (context, state) => const AdminFacultyScreen()),
       GoRoute(path: '/admin/announcements', builder: (context, state) => const AcademicLiveScreen(showTimetable: false)),
-      if (AppConfig.enableDemoFeatures) GoRoute(path: '/admin/structure', builder: (context, state) => const DemoFeatureScreen(feature: DemoFeature.structure)),
+      GoRoute(path: '/admin/structure', builder: (context, state) => const AdminClassesScreen()),
       if (AppConfig.enableDemoFeatures) GoRoute(path: '/admin/review-attendance', builder: (context, state) => const DemoFeatureScreen(feature: DemoFeature.attendance)),
       GoRoute(path: '/admin/audit-logs', builder: (context, state) => const AdminAuditLogsScreen()),
       GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),

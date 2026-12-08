@@ -102,10 +102,11 @@ class AdminDashboardScreen extends ConsumerWidget {
               SizedBox(
                 width: 180,
                 child: StatCard(
-                  label: 'Active sections',
+                  label: 'Classes',
                   value: '${stats.activeSections}',
                   icon: Icons.group_work_outlined,
                   accent: AppColors.success,
+                  onTap: () => context.push('/admin/structure'),
                 ),
               ),
             ],
@@ -143,12 +144,11 @@ class AdminDashboardScreen extends ConsumerWidget {
             icon: const Icon(Icons.file_upload_outlined),
             label: const Text('Import data'),
           ),
-          if (AppConfig.enableDemoFeatures)
-            OutlinedButton.icon(
-              onPressed: () => context.push('/admin/structure'),
-              icon: const Icon(Icons.account_tree_outlined),
-              label: const Text('Academic structure'),
-            ),
+          FilledButton.tonalIcon(
+            onPressed: () => context.push('/admin/structure'),
+            icon: const Icon(Icons.account_tree_outlined),
+            label: const Text('Classes & departments'),
+          ),
           if (AppConfig.enableDemoFeatures)
             OutlinedButton.icon(
               onPressed: () => context.push('/admin/review-attendance'),
