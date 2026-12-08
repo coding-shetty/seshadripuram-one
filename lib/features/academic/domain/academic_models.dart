@@ -507,6 +507,8 @@ class SectionLeaveRequestItem {
     required this.studentFullName,
     required this.sectionName,
     this.reviewedByTeacherName,
+    this.classTeacherName,
+    this.reviewingAs,
   });
 
   final String id;
@@ -524,6 +526,9 @@ class SectionLeaveRequestItem {
   final String studentFullName;
   final String sectionName;
   final String? reviewedByTeacherName;
+  final String? classTeacherName;
+  /// 'CLASS_TEACHER', 'HOD' or 'ADMIN': the capacity in which the viewer reviews this request.
+  final String? reviewingAs;
 
   factory SectionLeaveRequestItem.fromJson(Map<String, dynamic> json) => SectionLeaveRequestItem(
         id: json['id']?.toString() ?? '',
@@ -541,6 +546,8 @@ class SectionLeaveRequestItem {
         studentFullName: json['studentFullName']?.toString() ?? '',
         sectionName: json['sectionName']?.toString() ?? '',
         reviewedByTeacherName: json['reviewedByTeacherName']?.toString(),
+        classTeacherName: json['classTeacherName']?.toString(),
+        reviewingAs: json['reviewingAs']?.toString(),
       );
 }
 

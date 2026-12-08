@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/api_error.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_back_button.dart';
 import '../domain/academic_models.dart';
 import 'academic_providers.dart';
@@ -292,7 +294,7 @@ class _TeacherLeaveItemCardState extends ConsumerState<_TeacherLeaveItemCard> {
     } catch (err) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update leave request: $err'), backgroundColor: Colors.redAccent),
+          SnackBar(content: Text(apiErrorMessage(err)), backgroundColor: Colors.redAccent),
         );
       }
     } finally {
@@ -358,6 +360,13 @@ class _TeacherLeaveItemCardState extends ConsumerState<_TeacherLeaveItemCard> {
                         '${widget.leave.studentInstitutionId} • ${widget.leave.sectionName}',
                         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
+                      if (widget.leave.status == 'PENDING' && widget.leave.reviewingAs == 'HOD')
+                        Text(
+                          widget.leave.classTeacherName != null
+                              ? 'Reviewing as HOD • class teacher: ${widget.leave.classTeacherName}'
+                              : 'Reviewing as HOD • no class teacher assigned',
+                          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.crimson, fontWeight: FontWeight.w600),
+                        ),
                     ],
                   ),
                 ),

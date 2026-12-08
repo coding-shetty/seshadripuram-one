@@ -21,7 +21,7 @@ import {
 } from '../src/db/schema';
 import { createApp } from '../src';
 import { createAccessToken } from '../src/services/tokenService';
-import { assertSafeCleanup } from './helpers/cleanDb';
+import { assertSafeCleanup, resetAllTables } from './helpers/cleanDb';
 
 describe('Student Leave & On-Duty (OD) Workflow', () => {
   const app = createApp();
@@ -38,6 +38,7 @@ describe('Student Leave & On-Duty (OD) Workflow', () => {
 
   beforeEach(async () => {
     assertSafeCleanup();
+    await resetAllTables();
     await db.delete(leaveRequests);
     await db.delete(attendanceRecords);
     await db.delete(teachingAssignments);
@@ -158,6 +159,9 @@ describe('Student Leave & On-Duty (OD) Workflow', () => {
       isActive: true,
     });
 
+    // Leave is reviewed by the class teacher (or HOD / admin).
+    await db.update(sections).set({ classTeacherId: teacherId }).where(eq(sections.id, secId));
+
     studentToken = createAccessToken({ sub: studentUserId, role: 'STUDENT', institutionId: instId });
     teacherToken = createAccessToken({ sub: teacherUserId, role: 'TEACHER', institutionId: instId });
   });
@@ -266,7 +270,8 @@ describe('Student Leave & On-Duty (OD) Workflow', () => {
     expect(resView.status).toBe(200);
     expect(resView.body.leaveRequests.length).toBe(1);
     expect(resView.body.leaveRequests[0].studentFullName).toBe('Aarav Sharma');
-    expect(resView.body.leaveRequests[0].sectionName).toBe('BCA 4A');
+    expect(resView.body.leaveRequests[0].sectionName).toBe('BCA-PROG-LEAVE · Sem 4 · BCA 4A');
+    expect(resView.body.leaveRequests[0].reviewingAs).toBe('CLASS_TEACHER');
 
     // 2. Teacher approves the request
     const resReview = await request(app)

@@ -75,7 +75,7 @@ export async function describeSections(sectionIds: string[]): Promise<Map<string
   for (const row of rows) {
     result.set(row.sectionId, {
       sectionId: row.sectionId,
-      label: `${row.programName} · Sem ${row.semesterNumber} · ${row.sectionName}`,
+      label: `${row.programCode} · Sem ${row.semesterNumber} · ${row.sectionName}`,
       programCode: row.programCode,
       semesterNumber: row.semesterNumber,
       sectionName: row.sectionName,

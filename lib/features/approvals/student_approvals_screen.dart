@@ -1,7 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/api/api_error.dart';
 import '../../core/theme/app_theme.dart';
 import 'approvals_data.dart';
 
@@ -17,14 +17,7 @@ class _StudentApprovalsScreenState extends ConsumerState<StudentApprovalsScreen>
   final Set<String> _busy = {};
   bool _approvingAll = false;
 
-  String _message(Object error) {
-    if (error is DioException) {
-      final data = error.response?.data;
-      if (data is Map && data['error'] is String) return data['error'] as String;
-      return 'Could not reach the server. Check your connection and try again.';
-    }
-    return 'Something went wrong. Please try again.';
-  }
+  String _message(Object error) => apiErrorMessage(error);
 
   void _toast(String text) {
     if (!mounted) return;
