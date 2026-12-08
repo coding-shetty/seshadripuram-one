@@ -208,6 +208,11 @@ class TeacherDashboardScreen extends ConsumerWidget {
             label: const Text('Internal marks'),
           ),
           OutlinedButton.icon(
+            onPressed: () => context.push('/teacher/class-timetable'),
+            icon: const Icon(Icons.calendar_view_week_outlined),
+            label: const Text('Class timetable'),
+          ),
+          OutlinedButton.icon(
             onPressed: () => context.push('/teacher/approvals'),
             icon: const Icon(Icons.how_to_reg_outlined),
             label: Text(pendingSignups > 0 ? 'Student sign-ups ($pendingSignups)' : 'Student sign-ups'),

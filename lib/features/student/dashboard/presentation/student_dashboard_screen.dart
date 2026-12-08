@@ -98,6 +98,16 @@ class StudentDashboardScreen extends ConsumerWidget {
               SizedBox(
                 width: 180,
                 child: StatCard(
+                  label: 'Assignments',
+                  value: 'Due dates',
+                  icon: Icons.assignment_outlined,
+                  accent: AppColors.crimson,
+                  onTap: () => context.push('/student/assignments'),
+                ),
+              ),
+              SizedBox(
+                width: 180,
+                child: StatCard(
                   label: 'Leave & OD',
                   value: 'Apply',
                   icon: Icons.event_note_outlined,

@@ -48,6 +48,17 @@ async function access(userId: string, role: 'ADMIN' | 'TEACHER', sectionId: stri
   return canView ? { scope, canEdit, info } : null;
 }
 
+// Classes whose timetable the caller can edit (class teacher / HOD / admin).
+timetableRouter.get('/my-classes', requireAuthentication, requireRole('ADMIN', 'TEACHER'), async (req, res) => {
+  const scope = await resolveSupervisionScope(req.auth!.sub, req.auth!.role);
+  if (!scope) return res.json({ classes: [] });
+  const info = await describeSections([...scope.sectionIds]);
+  const classes = [...info.values()]
+    .map((c) => ({ sectionId: c.sectionId, label: c.label, room: c.room, isClassTeacher: scope.classTeacherOf.has(c.sectionId) }))
+    .sort((a, b) => Number(b.isClassTeacher) - Number(a.isClassTeacher) || a.label.localeCompare(b.label));
+  return res.json({ classes });
+});
+
 timetableRouter.get('/classes/:sectionId', requireAuthentication, requireRole('ADMIN', 'TEACHER'), async (req, res) => {
   const sectionId = String(req.params.sectionId);
   const allowed = await access(req.auth!.sub, req.auth!.role as 'ADMIN' | 'TEACHER', sectionId);

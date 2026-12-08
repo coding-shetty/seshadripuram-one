@@ -61,6 +61,8 @@ class AcademicRepository {
     required double maxMarks,
     required int weightage,
     required String date,
+    String? description,
+    String? dueDate,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/academic/sections/$sectionId/assessments',
@@ -71,6 +73,8 @@ class AcademicRepository {
         'maxMarks': maxMarks,
         'weightage': weightage,
         'date': date,
+        if (description != null && description.isNotEmpty) 'description': description,
+        'dueDate': ?dueDate,
       },
     );
     return response.data?['assessmentId']?.toString() ?? '';

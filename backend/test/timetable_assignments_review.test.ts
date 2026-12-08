@@ -66,6 +66,12 @@ describe('timetable editor', () => {
     expect(student.body.timetable.map((e: { subject: string }) => e.subject)).toEqual(['Data Structures', 'Library']);
   });
 
+  it('lists the classes a teacher can edit', async () => {
+    const mine = await request(app).get('/api/timetable/my-classes').set('Authorization', classTeacher).expect(200);
+    expect(mine.body.classes).toEqual([expect.objectContaining({ sectionId: 'a', label: 'BCA · Sem 3 · A', isClassTeacher: true })]);
+    expect((await request(app).get('/api/timetable/my-classes').set('Authorization', subjectTeacher).expect(200)).body.classes).toEqual([]);
+  });
+
   it('replaces the week rather than appending', async () => {
     await request(app).put('/api/timetable/classes/a').set('Authorization', admin).send({ entries: week }).expect(200);
     await request(app).put('/api/timetable/classes/a').set('Authorization', admin).send({ entries: [week[1]] }).expect(200);

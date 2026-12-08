@@ -1,4 +1,3 @@
-import '../../../../core/config/app_config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -149,12 +148,11 @@ class AdminDashboardScreen extends ConsumerWidget {
             icon: const Icon(Icons.account_tree_outlined),
             label: const Text('Classes & departments'),
           ),
-          if (AppConfig.enableDemoFeatures)
-            OutlinedButton.icon(
-              onPressed: () => context.push('/admin/review-attendance'),
-              icon: const Icon(Icons.fact_check_outlined),
-              label: const Text('Review attendance'),
-            ),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/admin/review-attendance'),
+            icon: const Icon(Icons.fact_check_outlined),
+            label: const Text('Attendance review'),
+          ),
           OutlinedButton.icon(
             onPressed: () => context.push('/admin/audit-logs'),
             icon: const Icon(Icons.history),

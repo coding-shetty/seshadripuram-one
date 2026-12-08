@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/theme/app_theme.dart';
 import '../presentation/admin_providers.dart';
+import '../../timetable/timetable_editor_screen.dart';
 import 'admin_academic_data.dart';
 import 'teacher_picker.dart';
 
@@ -113,6 +114,13 @@ class _AdminClassDetailScreenState extends ConsumerState<AdminClassDetailScreen>
         child: Scaffold(
           appBar: AppBar(
             title: Text(data.info.label),
+            actions: [
+              TextButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TimetableEditorScreen(sectionId: widget.sectionId))),
+                icon: const Icon(Icons.calendar_view_week_outlined),
+                label: const Text('Timetable'),
+              ),
+            ],
             bottom: TabBar(tabs: [
               Tab(text: 'Students (${data.students.length})'),
               Tab(text: 'Subjects (${data.subjects.length})'),
