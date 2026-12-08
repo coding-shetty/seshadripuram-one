@@ -94,6 +94,10 @@ node dist/src/scripts/migrate.js
 The migration runner uses the same libSQL URL/token as the API. Run migrations
 once as an operator release step, not concurrently in every server instance.
 
+For Seshadripuram College, run `npm run college:setup -- --structure data/seshadripuram-college-2026-27.json --commit`
+first (add `--roster <file>` for the student list) and use the `collegeId` it prints as
+`COLLEGE_ID` below, with `COLLEGE_CODE=SPC`. The full order is in `docs/owner-checklist.md`.
+
 Configure the first administrator using **non-secret identity values** in the
 operator environment (replace all examples):
 ```sh

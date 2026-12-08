@@ -34,7 +34,8 @@ admin can move a student to another section in the app.
 
 1. **Brand:** college colours (purple `#3F1056`, gold `#F8B048`), the Outfit
    font, the college logo as the app icon and splash.
-2. **College structure:** Seshadripuram College, 2 departments, BBA/BCA/BCom
+2. **College structure:** Seshadripuram College, 3 departments (Commerce,
+   Management, Computer Applications), BCom/BCom A&F/BCom LSCM/BBA/BCA
    programmes, academic year 2026-27, semesters 1/3/5, every section with its
    room and floor (taken from the classroom allotment PDF), and the student
    import with a dry-run report.
@@ -52,3 +53,7 @@ admin can move a student to another section in the app.
    below 75%, and drill-down to a student.
 
 Each batch: tests first, then backend, then app, then analyze, test and build.
+
+**Status (2026-12-09):** all 8 batches are built and tested on
+`feat/pilot-college-setup`. Setting up the real college is in
+`docs/owner-checklist.md` under "Setting up the college".
