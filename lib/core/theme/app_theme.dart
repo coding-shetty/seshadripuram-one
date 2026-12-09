@@ -90,6 +90,14 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
+      // Tab bars sit inside the purple app bar.
+      tabBarTheme: const TabBarThemeData(
+        labelColor: Colors.white,
+        unselectedLabelColor: Color(0xCCFFFFFF),
+        indicatorColor: AppColors.gold500,
+        dividerColor: Colors.transparent,
+        labelStyle: TextStyle(fontWeight: FontWeight.w600),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,

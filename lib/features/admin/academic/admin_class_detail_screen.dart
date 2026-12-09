@@ -116,6 +116,7 @@ class _AdminClassDetailScreenState extends ConsumerState<AdminClassDetailScreen>
             title: Text(data.info.label),
             actions: [
               TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TimetableEditorScreen(sectionId: widget.sectionId))),
                 icon: const Icon(Icons.calendar_view_week_outlined),
                 label: const Text('Timetable'),

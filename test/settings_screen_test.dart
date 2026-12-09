@@ -30,6 +30,7 @@ void main() {
 
     expect(find.text('App Settings & Preferences'), findsOneWidget);
     expect(find.text('System Administrator'), findsOneWidget);
-    expect(find.text('APPEARANCE & THEME'), findsOneWidget);
+    // The app is light-only, so there is no theme switch.
+    expect(find.text('APPEARANCE & THEME'), findsNothing);
   });
 }

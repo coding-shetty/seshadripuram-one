@@ -432,7 +432,12 @@ class StatCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(value, style: Theme.of(context).textTheme.titleLarge),
+                    // Long values ("Gradebook") shrink to fit instead of breaking mid-word.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(value, maxLines: 1, style: Theme.of(context).textTheme.titleLarge),
+                    ),
                     Text(label, style: Theme.of(context).textTheme.bodySmall),
                   ],
                 ),

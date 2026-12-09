@@ -144,13 +144,15 @@ class _TimetableEditorScreenState extends ConsumerState<TimetableEditorScreen> {
             title: Text(data.label),
             actions: [
               if (data.canEdit)
+                // A text button: the theme's filled buttons are full-width and would push the title out.
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: FilledButton.icon(
+                  child: TextButton.icon(
                     key: const Key('save-timetable'),
+                    style: TextButton.styleFrom(foregroundColor: Colors.white, disabledForegroundColor: Colors.white54),
                     onPressed: _dirty && !_saving ? _save : null,
                     icon: const Icon(Icons.save_outlined),
-                    label: Text(_saving ? 'Saving…' : 'Save'),
+                    label: Text(_saving ? 'Saving…' : (_dirty ? 'Save changes' : 'Saved')),
                   ),
                 ),
             ],
