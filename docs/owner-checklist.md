@@ -34,6 +34,35 @@ decisions or the college's permission. Tick them off as you go.
 - [ ] **A real phone test.** Install the APK on your own Android phone and on
       a teacher's phone.
 
+## Setting up the college (once the database is live)
+
+Run these from the `backend` folder with the Turso URL and token set in your
+terminal (never commit them). The student list stays in `private-data/`,
+which Git ignores.
+
+1. **Dry run first.** Shows what would be created and saves nothing:
+   `npm run college:setup -- --structure data/seshadripuram-college-2026-27.json --roster ../private-data/students-2026-27-odd.json`
+   Check the counts: about 1,008 students in 42 classes, 0 errors.
+2. **Save it.** Run the same command again with `--commit` at the end.
+   Copy the `collegeId` it prints.
+3. **Create the first admin** with that `collegeId` (see
+   `docs/zero-cost-release.md`, "first administrator"). The admin activates
+   the account by email.
+4. **In the app, as admin:**
+   - Faculty: add each teacher (name, staff ID, email). They activate by
+     email from the login screen ("Staff: activate your account").
+   - Classes & departments: set the HOD of each department, then open each
+     class and set its class teacher.
+   - In each class, add its subjects and pick the teacher for each.
+   - Classes marked "to confirm" came from the PDF without a clear section.
+     Open the class and confirm or move those students.
+5. **Class teachers** build their class timetable (Teacher home → Class
+   timetable) and approve student sign-ups (Approve all).
+6. **Students** tap "New student? Create your account" with their college
+   number and a personal email. One email can be used for only one number.
+   The 26SDC freshers' numbers are temporary. When the college issues the
+   real numbers, Claude can add a renumbering step.
+
 ## Each time Claude finishes a batch
 
 - [ ] Review the pull request on GitHub and merge it.

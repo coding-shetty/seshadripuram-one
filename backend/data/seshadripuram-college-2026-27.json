@@ -1,0 +1,69 @@
+{
+  "source": "Classroom Allotment for the A.Y. 2026-27 (main campus, #27 Nagappa Street, Seshadripuram, Bengaluru-560020)",
+  "college": { "code": "SPC", "name": "Seshadripuram College", "city": "Bengaluru" },
+  "academicYear": { "label": "2026-27", "startDate": "2026-06-01", "endDate": "2027-05-31" },
+  "semesters": [
+    { "number": 1, "label": "Semester 1", "isCurrent": true },
+    { "number": 3, "label": "Semester 3", "isCurrent": true },
+    { "number": 5, "label": "Semester 5", "isCurrent": true }
+  ],
+  "departments": [
+    { "code": "COM", "name": "Commerce" },
+    { "code": "MGT", "name": "Management" },
+    { "code": "CA", "name": "Computer Applications" }
+  ],
+  "programs": [
+    { "code": "BCOM", "departmentCode": "COM", "name": "B.Com", "level": "UG", "durationSemesters": 6 },
+    { "code": "BCOM-AF", "departmentCode": "COM", "name": "B.Com (Accounting & Finance)", "level": "UG", "durationSemesters": 6 },
+    { "code": "BCOM-LSCM", "departmentCode": "COM", "name": "B.Com (Logistics & Supply Chain Management)", "level": "UG", "durationSemesters": 6 },
+    { "code": "BBA", "departmentCode": "MGT", "name": "BBA", "level": "UG", "durationSemesters": 6 },
+    { "code": "BCA", "departmentCode": "CA", "name": "BCA", "level": "UG", "durationSemesters": 6 }
+  ],
+  "yearToSemester": { "1": 1, "2": 3, "3": 5 },
+  "sections": [
+    { "program": "BCOM", "year": 1, "name": "A", "room": "317", "floor": "3rd Floor" },
+    { "program": "BCOM", "year": 1, "name": "B", "room": "318", "floor": "3rd Floor" },
+    { "program": "BCOM", "year": 1, "name": "C", "room": "326", "floor": "3rd Floor" },
+    { "program": "BCOM", "year": 1, "name": "D", "room": "319", "floor": "3rd Floor" },
+    { "program": "BCOM", "year": 1, "name": "E", "room": "327", "floor": "3rd Floor" },
+    { "program": "BCOM-AF", "year": 1, "name": "A", "room": "328", "floor": "3rd Floor, near Galleria" },
+    { "program": "BCOM-AF", "year": 1, "name": "B", "room": "329", "floor": "3rd Floor, near Galleria" },
+    { "program": "BCOM-AF", "year": 1, "name": "C", "room": "330", "floor": "3rd Floor, near Galleria" },
+    { "program": "BCOM-LSCM", "year": 1, "name": "A", "room": "314", "floor": "3rd Floor" },
+    { "program": "BBA", "year": 1, "name": "A", "room": "223", "floor": "B.B.A Block, 2nd Floor" },
+    { "program": "BBA", "year": 1, "name": "B", "room": "224", "floor": "B.B.A Block, 2nd Floor" },
+    { "program": "BCA", "year": 1, "name": "A", "room": "401", "floor": "London Bridge, 3rd Floor" },
+    { "program": "BCA", "year": 1, "name": "B", "room": "402", "floor": "London Bridge, 3rd Floor" },
+    { "program": "BCA", "year": 1, "name": "C", "room": "403", "floor": "London Bridge, 3rd Floor" },
+
+    { "program": "BCOM", "year": 2, "name": "A", "room": "408", "floor": "London Bridge, 2nd Floor" },
+    { "program": "BCOM", "year": 2, "name": "B", "room": "409", "floor": "London Bridge, 2nd Floor" },
+    { "program": "BCOM", "year": 2, "name": "C", "room": "410", "floor": "London Bridge, 2nd Floor" },
+    { "program": "BCOM", "year": 2, "name": "D", "room": "N204", "floor": "BCA Block, 2nd Floor" },
+    { "program": "BCOM", "year": 2, "name": "E", "room": "413", "floor": "London Bridge, 2nd Floor" },
+    { "program": "BCOM-AF", "year": 2, "name": "A", "room": "003", "floor": "Ground Floor, next to Principal's chamber" },
+    { "program": "BCOM-AF", "year": 2, "name": "B", "room": "004", "floor": "Ground Floor, next to Principal's chamber" },
+    { "program": "BCOM-LSCM", "year": 2, "name": "A", "room": "325", "floor": "3rd Floor" },
+    { "program": "BBA", "year": 2, "name": "A", "room": "222", "floor": "B.B.A Block, 2nd Floor" },
+    { "program": "BBA", "year": 2, "name": "B", "room": "310", "floor": "3rd Floor" },
+    { "program": "BCA", "year": 2, "name": "A", "room": "N203", "floor": "BCA Block, 2nd Floor" },
+    { "program": "BCA", "year": 2, "name": "B", "room": "407", "floor": "London Bridge, 3rd Floor" },
+    { "program": "BCA", "year": 2, "name": "C", "room": "414", "floor": "London Bridge, 2nd Floor" },
+
+    { "program": "BCOM", "year": 3, "name": "A", "room": "308", "floor": "3rd Floor" },
+    { "program": "BCOM", "year": 3, "name": "B", "room": "309", "floor": "3rd Floor" },
+    { "program": "BCOM", "year": 3, "name": "C", "room": "315", "floor": "3rd Floor" },
+    { "program": "BCOM", "year": 3, "name": "D", "room": "316", "floor": "3rd Floor" },
+    { "program": "BCOM", "year": 3, "name": "E", "room": "322", "floor": "3rd Floor" },
+    { "program": "BCOM", "year": 3, "name": "F", "room": "411", "floor": "London Bridge, 2nd Floor" },
+    { "program": "BCOM", "year": 3, "name": "G", "room": "Galleria", "floor": "3rd Floor" },
+    { "program": "BCOM-AF", "year": 3, "name": "A", "room": "320", "floor": "3rd Floor" },
+    { "program": "BCOM-AF", "year": 3, "name": "B", "room": "321", "floor": "3rd Floor" },
+    { "program": "BCOM-LSCM", "year": 3, "name": "A", "room": "412", "floor": "London Bridge, 2nd Floor" },
+    { "program": "BBA", "year": 3, "name": "A", "room": "312", "floor": "3rd Floor" },
+    { "program": "BBA", "year": 3, "name": "B", "room": "313", "floor": "3rd Floor" },
+    { "program": "BCA", "year": 3, "name": "A", "room": "404", "floor": "London Bridge, 3rd Floor" },
+    { "program": "BCA", "year": 3, "name": "B", "room": "405", "floor": "London Bridge, 3rd Floor" },
+    { "program": "BCA", "year": 3, "name": "C", "room": "406", "floor": "London Bridge, 3rd Floor" }
+  ]
+}

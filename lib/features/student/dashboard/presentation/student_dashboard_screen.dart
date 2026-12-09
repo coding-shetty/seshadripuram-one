@@ -53,7 +53,7 @@ class StudentDashboardScreen extends ConsumerWidget {
             borderRadius: BorderRadius.circular(20),
             child: CircleAvatar(
               backgroundColor: AppColors.gold500,
-              child: Text(initial, style: const TextStyle(color: AppColors.navy950, fontWeight: FontWeight.w800)),
+              child: Text(initial, style: const TextStyle(color: AppColors.purple950, fontWeight: FontWeight.w800)),
             ),
           ),
         ),
@@ -98,10 +98,20 @@ class StudentDashboardScreen extends ConsumerWidget {
               SizedBox(
                 width: 180,
                 child: StatCard(
+                  label: 'Assignments',
+                  value: 'Due dates',
+                  icon: Icons.assignment_outlined,
+                  accent: AppColors.crimson,
+                  onTap: () => context.push('/student/assignments'),
+                ),
+              ),
+              SizedBox(
+                width: 180,
+                child: StatCard(
                   label: 'Leave & OD',
                   value: 'Apply',
                   icon: Icons.event_note_outlined,
-                  accent: AppColors.navy700,
+                  accent: AppColors.purple700,
                   onTap: () => context.push('/student/leaves'),
                 ),
               ),
@@ -111,7 +121,7 @@ class StudentDashboardScreen extends ConsumerWidget {
                   label: 'Class Hub',
                   value: 'Group',
                   icon: Icons.groups_outlined,
-                  accent: AppColors.navy700,
+                  accent: AppColors.purple700,
                   onTap: () => context.push('/student/class-hub'),
                 ),
               ),

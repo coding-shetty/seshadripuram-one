@@ -6,6 +6,7 @@ import '../data/api_auth_repository.dart';
 import '../data/auth_repository.dart';
 import 'auth_providers.dart';
 import 'password_reset_screen.dart';
+import 'student_signup_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -56,14 +57,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Seshadripuram One')),
-    body: Center(
+    body: SafeArea(child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: AutofillGroup(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const _CollegeHeader(),
+              const SizedBox(height: 28),
               Text('Sign in', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
               const SizedBox(height: 6),
               Text(
@@ -188,16 +190,53 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 4),
+              OutlinedButton.icon(
+                key: const Key('student-signup'),
+                onPressed: _loading ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StudentSignupScreen())),
+                icon: const Icon(Icons.school_outlined),
+                label: const Text('New student? Create your account'),
+              ),
               TextButton(
                 onPressed: _loading ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivationScreen())),
-                child: const Text('Activate your college account'),
+                child: const Text('Staff: activate your account'),
               ),
             ]),
           ),
         ),
       ),
-    ),
+    )),
   );
+}
+
+/// College logo and name shown above the sign-in form.
+class _CollegeHeader extends StatelessWidget {
+  const _CollegeHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Semantics(
+          label: 'Seshadripuram Educational Trust logo',
+          image: true,
+          child: Image.asset('assets/branding/college_logo.png', height: 96, fit: BoxFit.contain),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Seshadripuram One',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleLarge?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Seshadripuram College, Bengaluru',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
 }
 
 class ActivationScreen extends ConsumerStatefulWidget {

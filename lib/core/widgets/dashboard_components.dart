@@ -131,7 +131,7 @@ class _NavigationRail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       width: 92,
-      color: AppColors.navy900,
+      color: AppColors.purple900,
       child: Column(
         children: [
           const SizedBox(height: 28),
@@ -226,7 +226,7 @@ class LogoutButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return IconButton(
-      icon: const Icon(Icons.logout, color: AppColors.navy900),
+      icon: const Icon(Icons.logout, color: AppColors.purple900),
       tooltip: 'Logout',
       onPressed: () async {
         await ref.read(authRepositoryProvider).logout();
@@ -295,7 +295,7 @@ class _BrandMark extends ConsumerWidget {
           width: 46,
           height: 46,
           decoration: BoxDecoration(
-            color: AppColors.navy900,
+            color: AppColors.purple900,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: AppColors.gold500, width: 1.5),
             boxShadow: const [BoxShadow(color: Color(0x33D7A928), blurRadius: 14)],
@@ -387,7 +387,7 @@ class DashboardSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title.toUpperCase(), style: Theme.of(context).textTheme.labelLarge?.copyWith(letterSpacing: 1.2, color: AppColors.navy700, fontWeight: FontWeight.w800)),
+        Text(title.toUpperCase(), style: Theme.of(context).textTheme.labelLarge?.copyWith(letterSpacing: 1.2, color: AppColors.purple700, fontWeight: FontWeight.w800)),
         const SizedBox(height: AppSpacing.sm),
         child,
       ],
@@ -400,7 +400,7 @@ class StatCard extends StatelessWidget {
     required this.label,
     required this.value,
     required this.icon,
-    this.accent = AppColors.navy800,
+    this.accent = AppColors.purple800,
     this.onTap,
     super.key,
   });

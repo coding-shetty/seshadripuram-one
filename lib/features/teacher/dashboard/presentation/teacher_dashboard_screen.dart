@@ -6,6 +6,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/dashboard_components.dart';
 import '../../../../core/widgets/user_profile_sheet.dart';
 import '../../../academic/presentation/academic_providers.dart';
+import '../../../approvals/approvals_data.dart';
 import '../../../auth/presentation/auth_providers.dart';
 
 class TeacherDashboardScreen extends ConsumerWidget {
@@ -19,6 +20,7 @@ class TeacherDashboardScreen extends ConsumerWidget {
     final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'T';
 
     final timetableAsync = ref.watch(timetableProvider);
+    final pendingSignups = ref.watch(pendingSignupsProvider).value?.length ?? 0;
 
     return DashboardShell(
       title: 'Teacher workspace',
@@ -36,14 +38,14 @@ class TeacherDashboardScreen extends ConsumerWidget {
             borderRadius: BorderRadius.circular(20),
             child: CircleAvatar(
               backgroundColor: AppColors.gold500,
-              child: Text(initial, style: const TextStyle(color: AppColors.navy950, fontWeight: FontWeight.w800)),
+              child: Text(initial, style: const TextStyle(color: AppColors.purple950, fontWeight: FontWeight.w800)),
             ),
           ),
         ),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Card(
-          color: AppColors.navy900,
+          color: AppColors.purple900,
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Row(children: [
@@ -63,6 +65,17 @@ class TeacherDashboardScreen extends ConsumerWidget {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
             children: [
+              if (pendingSignups > 0)
+                SizedBox(
+                  width: 180,
+                  child: StatCard(
+                    label: 'Sign-ups to approve',
+                    value: '$pendingSignups',
+                    icon: Icons.how_to_reg_outlined,
+                    accent: AppColors.crimson,
+                    onTap: () => context.push('/teacher/approvals'),
+                  ),
+                ),
               SizedBox(
                 width: 180,
                 child: StatCard(
@@ -89,7 +102,7 @@ class TeacherDashboardScreen extends ConsumerWidget {
                   label: 'Internal marks',
                   value: 'Gradebook',
                   icon: Icons.grading_outlined,
-                  accent: AppColors.navy800,
+                  accent: AppColors.purple800,
                   onTap: () => context.push('/teacher/marks'),
                 ),
               ),
@@ -99,7 +112,7 @@ class TeacherDashboardScreen extends ConsumerWidget {
                   label: 'Class Hub',
                   value: 'Classroom',
                   icon: Icons.groups_outlined,
-                  accent: AppColors.navy700,
+                  accent: AppColors.purple700,
                   onTap: () => context.push('/teacher/class-hub'),
                 ),
               ),
@@ -173,7 +186,7 @@ class TeacherDashboardScreen extends ConsumerWidget {
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.gold500,
-              foregroundColor: AppColors.navy950,
+              foregroundColor: AppColors.purple950,
             ),
             onPressed: () => context.push('/teacher/class-hub'),
             icon: const Icon(Icons.groups_outlined),
@@ -193,6 +206,16 @@ class TeacherDashboardScreen extends ConsumerWidget {
             onPressed: () => context.push('/teacher/marks'),
             icon: const Icon(Icons.grading_outlined),
             label: const Text('Internal marks'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/teacher/class-timetable'),
+            icon: const Icon(Icons.calendar_view_week_outlined),
+            label: const Text('Class timetable'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/teacher/approvals'),
+            icon: const Icon(Icons.how_to_reg_outlined),
+            label: Text(pendingSignups > 0 ? 'Student sign-ups ($pendingSignups)' : 'Student sign-ups'),
           ),
           OutlinedButton.icon(
             onPressed: () => context.push('/teacher/leaves'),

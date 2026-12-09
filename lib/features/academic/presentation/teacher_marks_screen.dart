@@ -70,6 +70,9 @@ class _TeacherMarksScreenState extends ConsumerState<TeacherMarksScreen> {
     String selectedType = 'IA1';
     String selectedSubjectId = subjects.first.id;
     DateTime selectedDate = DateTime.now();
+    DateTime dueDate = DateTime.now().add(const Duration(days: 7));
+    final descriptionCtrl = TextEditingController();
+    String fmt(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
     final formKey = GlobalKey<FormState>();
 
@@ -106,7 +109,14 @@ class _TeacherMarksScreenState extends ConsumerState<TeacherMarksScreen> {
                       DropdownMenuItem(value: 'SEMESTER_EXAM', child: Text('Semester End Exam')),
                     ],
                     onChanged: (val) {
-                      if (val != null) setDialogState(() => selectedType = val);
+                      if (val == null) return;
+                      setDialogState(() {
+                        selectedType = val;
+                        if (val == 'ASSIGNMENT' && titleCtrl.text == 'Internal Assessment 1') {
+                          titleCtrl.text = 'Assignment 1';
+                          maxMarksCtrl.text = '10';
+                        }
+                      });
                     },
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -160,6 +170,36 @@ class _TeacherMarksScreenState extends ConsumerState<TeacherMarksScreen> {
                       ),
                     ],
                   ),
+                  if (selectedType == 'ASSIGNMENT') ...[
+                    Row(
+                      children: [
+                        const Text('Due date: ', style: TextStyle(fontWeight: FontWeight.w600)),
+                        TextButton.icon(
+                          key: const Key('assignment-due-date'),
+                          icon: const Icon(Icons.event, size: 16),
+                          label: Text(fmt(dueDate)),
+                          onPressed: () async {
+                            final picked = await showDatePicker(
+                              context: context,
+                              initialDate: dueDate,
+                              firstDate: DateTime(2024),
+                              lastDate: DateTime(2030),
+                            );
+                            if (picked != null) setDialogState(() => dueDate = picked);
+                          },
+                        ),
+                      ],
+                    ),
+                    TextFormField(
+                      key: const Key('assignment-description'),
+                      controller: descriptionCtrl,
+                      maxLines: 3,
+                      maxLength: 2000,
+                      decoration: const InputDecoration(
+                        labelText: 'Instructions for students (optional)',
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -184,6 +224,8 @@ class _TeacherMarksScreenState extends ConsumerState<TeacherMarksScreen> {
                       maxMarks: double.parse(maxMarksCtrl.text.trim()),
                       weightage: 100,
                       date: formattedDate,
+                      description: selectedType == 'ASSIGNMENT' ? descriptionCtrl.text.trim() : null,
+                      dueDate: selectedType == 'ASSIGNMENT' ? fmt(dueDate) : null,
                     );
                     if (context.mounted) {
                       Navigator.of(ctx).pop(true);
@@ -301,7 +343,7 @@ class _TeacherMarksScreenState extends ConsumerState<TeacherMarksScreen> {
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: AppColors.navy900.withValues(alpha: 0.1)),
+              side: BorderSide(color: AppColors.purple900.withValues(alpha: 0.1)),
             ),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
@@ -403,7 +445,7 @@ class _TeacherMarksScreenState extends ConsumerState<TeacherMarksScreen> {
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
-                              side: BorderSide(color: AppColors.navy900.withValues(alpha: 0.1)),
+                              side: BorderSide(color: AppColors.purple900.withValues(alpha: 0.1)),
                             ),
                             child: const Padding(
                               padding: EdgeInsets.all(AppSpacing.xl),
@@ -513,7 +555,7 @@ class _AssessmentRosterTable extends ConsumerWidget {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: AppColors.navy900.withValues(alpha: 0.1)),
+            side: BorderSide(color: AppColors.purple900.withValues(alpha: 0.1)),
           ),
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -567,7 +609,7 @@ class _AssessmentRosterTable extends ConsumerWidget {
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                     decoration: BoxDecoration(
-                      border: Border(bottom: BorderSide(color: AppColors.navy900.withValues(alpha: 0.08))),
+                      border: Border(bottom: BorderSide(color: AppColors.purple900.withValues(alpha: 0.08))),
                     ),
                     child: Row(
                       children: [

@@ -1,4 +1,3 @@
-import '../../../../core/config/app_config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -44,14 +43,14 @@ class AdminDashboardScreen extends ConsumerWidget {
             borderRadius: BorderRadius.circular(20),
             child: CircleAvatar(
               backgroundColor: AppColors.gold500,
-              child: Text(initial, style: const TextStyle(color: AppColors.navy950, fontWeight: FontWeight.w800)),
+              child: Text(initial, style: const TextStyle(color: AppColors.purple950, fontWeight: FontWeight.w800)),
             ),
           ),
         ),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Card(
-          color: AppColors.navy900,
+          color: AppColors.purple900,
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Row(children: [
@@ -77,7 +76,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                   label: 'Active students',
                   value: '${stats.activeStudents}',
                   icon: Icons.school_outlined,
-                  accent: AppColors.navy800,
+                  accent: AppColors.purple800,
                 ),
               ),
               SizedBox(
@@ -102,10 +101,11 @@ class AdminDashboardScreen extends ConsumerWidget {
               SizedBox(
                 width: 180,
                 child: StatCard(
-                  label: 'Active sections',
+                  label: 'Classes',
                   value: '${stats.activeSections}',
                   icon: Icons.group_work_outlined,
                   accent: AppColors.success,
+                  onTap: () => context.push('/admin/structure'),
                 ),
               ),
             ],
@@ -124,6 +124,11 @@ class AdminDashboardScreen extends ConsumerWidget {
         const SizedBox(height: AppSpacing.sm),
         Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
           OutlinedButton.icon(
+            onPressed: () => context.push('/admin/approvals'),
+            icon: const Icon(Icons.how_to_reg_outlined),
+            label: const Text('Student sign-ups'),
+          ),
+          OutlinedButton.icon(
             onPressed: () => context.push('/admin/faculty'),
             icon: const Icon(Icons.people_outline),
             label: const Text('Faculty & Class Teachers'),
@@ -138,18 +143,16 @@ class AdminDashboardScreen extends ConsumerWidget {
             icon: const Icon(Icons.file_upload_outlined),
             label: const Text('Import data'),
           ),
-          if (AppConfig.enableDemoFeatures)
-            OutlinedButton.icon(
-              onPressed: () => context.push('/admin/structure'),
-              icon: const Icon(Icons.account_tree_outlined),
-              label: const Text('Academic structure'),
-            ),
-          if (AppConfig.enableDemoFeatures)
-            OutlinedButton.icon(
-              onPressed: () => context.push('/admin/review-attendance'),
-              icon: const Icon(Icons.fact_check_outlined),
-              label: const Text('Review attendance'),
-            ),
+          FilledButton.tonalIcon(
+            onPressed: () => context.push('/admin/structure'),
+            icon: const Icon(Icons.account_tree_outlined),
+            label: const Text('Classes & departments'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/admin/review-attendance'),
+            icon: const Icon(Icons.fact_check_outlined),
+            label: const Text('Attendance review'),
+          ),
           OutlinedButton.icon(
             onPressed: () => context.push('/admin/audit-logs'),
             icon: const Icon(Icons.history),

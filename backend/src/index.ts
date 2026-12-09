@@ -11,6 +11,9 @@ import { academicRouter } from './routes/academic';
 import { adminRouter } from './routes/admin';
 import { classHubRouter } from './routes/classHub';
 import { resourcesRouter } from './routes/resources';
+import { approvalsRouter } from './routes/approvals';
+import { timetableRouter } from './routes/timetable';
+import { adminAcademicRouter } from './routes/adminAcademic';
 import { createAuthRouter, type AuthRouterOptions } from './routes/auth';
 
 import { logger, requestLoggerMiddleware } from './utils/logger';
@@ -65,8 +68,11 @@ export function createApp(options: AppOptions = {}) {
   app.use('/api/auth', createAuthRouter(options));
   app.use('/api/academic', academicRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/admin', adminAcademicRouter);
   app.use('/api/class-hub', classHubRouter);
   app.use('/api/resources', resourcesRouter);
+  app.use('/api/approvals', approvalsRouter);
+  app.use('/api/timetable', timetableRouter);
 
   const healthHandler = (_req: express.Request, res: express.Response) => res.json({ status: 'ok' });
   const readyHandler = async (_req: express.Request, res: express.Response) => {

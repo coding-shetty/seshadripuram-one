@@ -25,6 +25,7 @@ import {
 } from '../db/schema';
 import { requireAuthentication, requireRole } from '../middleware/auth';
 import type { AppRole } from '../services/tokenService';
+import { describeSections, resolveSupervisionScope, type SupervisionScope } from '../services/supervision';
 
 export const academicRouter = Router();
 
@@ -755,6 +756,8 @@ academicRouter.get('/sections/:sectionId/assessments', requireAuthentication, re
       maxMarks: assessments.maxMarks,
       weightage: assessments.weightage,
       date: assessments.date,
+      description: assessments.description,
+      dueDate: assessments.dueDate,
       subjectId: assessments.subjectId,
       createdAt: assessments.createdAt,
     })
@@ -762,7 +765,9 @@ academicRouter.get('/sections/:sectionId/assessments', requireAuthentication, re
     .where(eq(assessments.sectionId, sectionId))
     .orderBy(desc(assessments.date), desc(assessments.createdAt));
 
-  const allMarks = await db.select({ assessmentId: studentMarks.assessmentId }).from(studentMarks);
+  const allMarks = rows.length
+    ? await db.select({ assessmentId: studentMarks.assessmentId }).from(studentMarks).where(inArray(studentMarks.assessmentId, rows.map((r) => r.id)))
+    : [];
   const marksCountMap = new Map<string, number>();
   for (const m of allMarks) {
     marksCountMap.set(m.assessmentId, (marksCountMap.get(m.assessmentId) || 0) + 1);
@@ -795,6 +800,8 @@ const createAssessmentSchema = z.object({
   maxMarks: z.coerce.number().positive('Max marks must be greater than 0').max(1000),
   weightage: z.coerce.number().int().min(1).max(100).default(100),
   date: z.iso.date(),
+  description: z.string().trim().max(2000).optional(),
+  dueDate: z.iso.date().optional(),
 });
 
 academicRouter.post('/sections/:sectionId/assessments', requireAuthentication, requireRole('TEACHER', 'ADMIN'), async (req, res) => {
@@ -819,7 +826,9 @@ academicRouter.post('/sections/:sectionId/assessments', requireAuthentication, r
     return res.status(400).json({ error: result.error.issues[0]?.message ?? 'Invalid request body' });
   }
 
-  const { title, assessmentType, subjectId, maxMarks, weightage, date } = result.data;
+  const { title, assessmentType, subjectId, maxMarks, weightage, date, description } = result.data;
+  // Assignments always carry a due date (defaults to the assessment date).
+  const dueDate = result.data.dueDate ?? (assessmentType === 'ASSIGNMENT' ? date : undefined);
 
   // Validate subject offering
   const offering = await db
@@ -854,6 +863,8 @@ academicRouter.post('/sections/:sectionId/assessments', requireAuthentication, r
     maxMarks,
     weightage,
     date,
+    description: description || null,
+    dueDate: dueDate ?? null,
     createdById: req.auth!.sub,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -1286,6 +1297,42 @@ academicRouter.post('/leave-requests', requireAuthentication, requireRole('STUDE
   return res.status(201).json({ leaveRequest: created });
 });
 
+// Student: assignments for their class, with due dates and marks once graded.
+academicRouter.get('/my-assignments', requireAuthentication, requireRole('STUDENT'), async (req, res) => {
+  const ctx = await resolveCallerAcademicContext(req.auth!.sub, req.auth!.role, req.auth!.institutionId);
+  if (!ctx.studentId || !ctx.sectionId) return res.json({ assignments: [] });
+
+  const rows = await db.select({
+    id: assessments.id, title: assessments.title, description: assessments.description,
+    dueDate: assessments.dueDate, date: assessments.date, maxMarks: assessments.maxMarks,
+    subjectName: subjects.name, subjectCode: subjects.code,
+  })
+    .from(assessments)
+    .innerJoin(subjects, eq(assessments.subjectId, subjects.id))
+    .where(and(eq(assessments.sectionId, ctx.sectionId), eq(assessments.assessmentType, 'ASSIGNMENT')))
+    .orderBy(asc(assessments.dueDate), asc(assessments.date));
+
+  const marks = rows.length
+    ? await db.select().from(studentMarks).where(and(inArray(studentMarks.assessmentId, rows.map((r) => r.id)), eq(studentMarks.studentId, ctx.studentId)))
+    : [];
+  const markByAssessment = new Map(marks.map((m) => [m.assessmentId, m]));
+  const today = new Date().toISOString().slice(0, 10);
+
+  return res.json({
+    assignments: rows.map((r) => {
+      const mark = markByAssessment.get(r.id);
+      const dueDate = r.dueDate ?? r.date;
+      return {
+        ...r,
+        dueDate,
+        marksObtained: mark?.marksObtained ?? null,
+        markStatus: mark?.status ?? null,
+        state: mark ? 'GRADED' : dueDate < today ? 'PAST_DUE' : 'DUE',
+      };
+    }),
+  });
+});
+
 // Student views their own leave & OD history
 academicRouter.get('/my-leave-requests', requireAuthentication, requireRole('STUDENT'), async (req, res) => {
   const ctx = await resolveCallerAcademicContext(req.auth!.sub, req.auth!.role, req.auth!.institutionId);
@@ -1315,48 +1362,33 @@ academicRouter.get('/my-leave-requests', requireAuthentication, requireRole('STU
   return res.json({ leaveRequests: records });
 });
 
-// Faculty & Admin view leave & OD requests for their assigned sections
+// Leave & OD requests are reviewed by the student's class teacher, or by the
+// department HOD (who covers when the class teacher is away), or by an admin.
+async function supervisedEnrollments(scope: SupervisionScope) {
+  const sectionIds = [...scope.sectionIds];
+  if (!sectionIds.length) return [];
+  return db.select({ studentId: enrollments.studentId, sectionId: enrollments.sectionId })
+    .from(enrollments)
+    .where(and(inArray(enrollments.sectionId, sectionIds), eq(enrollments.status, 'ACTIVE')));
+}
+
+function approverRole(scope: SupervisionScope, sectionId: string, departmentId: string | undefined): 'ADMIN' | 'CLASS_TEACHER' | 'HOD' {
+  if (scope.isAdmin) return 'ADMIN';
+  if (scope.classTeacherOf.has(sectionId)) return 'CLASS_TEACHER';
+  return departmentId && scope.hodOf.has(departmentId) ? 'HOD' : 'CLASS_TEACHER';
+}
+
 academicRouter.get('/section-leave-requests', requireAuthentication, requireRole('TEACHER', 'ADMIN'), async (req, res) => {
-  const ctx = await resolveCallerAcademicContext(req.auth!.sub, req.auth!.role, req.auth!.institutionId);
-  if (!ctx.institutionId) {
-    return res.json({ leaveRequests: [] });
-  }
+  const scope = await resolveSupervisionScope(req.auth!.sub, req.auth!.role);
+  if (!scope) return res.json({ leaveRequests: [] });
 
   const statusFilter = typeof req.query.status === 'string' ? req.query.status.toUpperCase() : 'ALL';
-  const permittedSectionIds = req.auth!.role === 'TEACHER' && ctx.sectionIds.length > 0
-    ? ctx.sectionIds
-    : (await sectionsForCollege(ctx.institutionId)).map((s) => s.id);
+  const enrolled = await supervisedEnrollments(scope);
+  if (!enrolled.length) return res.json({ leaveRequests: [] });
+  const sectionByStudent = new Map(enrolled.map((e) => [e.studentId, e.sectionId]));
 
-  if (permittedSectionIds.length === 0) {
-    return res.json({ leaveRequests: [] });
-  }
-
-  // Get enrolled students in permitted sections
-  const enrolled = await db
-    .select({
-      studentId: enrollments.studentId,
-      sectionId: enrollments.sectionId,
-      sectionName: sections.name,
-    })
-    .from(enrollments)
-    .innerJoin(sections, eq(enrollments.sectionId, sections.id))
-    .where(and(inArray(enrollments.sectionId, permittedSectionIds), eq(enrollments.status, 'ACTIVE')));
-
-  if (enrolled.length === 0) {
-    return res.json({ leaveRequests: [] });
-  }
-
-  const studentSectionMap = new Map<string, string>();
-  const studentIds: string[] = [];
-  for (const e of enrolled) {
-    studentSectionMap.set(e.studentId, e.sectionName);
-    studentIds.push(e.studentId);
-  }
-
-  const conditions = [inArray(leaveRequests.studentId, studentIds)];
-  if (statusFilter !== 'ALL' && ['PENDING', 'APPROVED', 'REJECTED'].includes(statusFilter)) {
-    conditions.push(eq(leaveRequests.status, statusFilter));
-  }
+  const conditions = [inArray(leaveRequests.studentId, [...sectionByStudent.keys()])];
+  if (['PENDING', 'APPROVED', 'REJECTED'].includes(statusFilter)) conditions.push(eq(leaveRequests.status, statusFilter));
 
   const rows = await db
     .select({
@@ -1381,57 +1413,71 @@ academicRouter.get('/section-leave-requests', requireAuthentication, requireRole
     .where(and(...conditions))
     .orderBy(desc(leaveRequests.createdAt));
 
-  const enriched = rows.map((r) => ({
-    ...r,
-    sectionName: studentSectionMap.get(r.studentId) ?? 'Class Section',
-  }));
+  const usedSections = [...new Set(rows.map((r) => sectionByStudent.get(r.studentId)!))];
+  const classes = await describeSections(usedSections);
+  const classTeachers = usedSections.length
+    ? await db.select({ sectionId: sections.id, name: teachers.fullName }).from(sections)
+      .innerJoin(teachers, eq(sections.classTeacherId, teachers.id)).where(inArray(sections.id, usedSections))
+    : [];
+  const classTeacherBySection = new Map(classTeachers.map((c) => [c.sectionId, c.name]));
 
-  return res.json({ leaveRequests: enriched });
+  return res.json({
+    leaveRequests: rows.map((r) => {
+      const sectionId = sectionByStudent.get(r.studentId)!;
+      const info = classes.get(sectionId);
+      return {
+        ...r,
+        sectionId,
+        sectionName: info?.label ?? 'Class',
+        classTeacherName: classTeacherBySection.get(sectionId) ?? null,
+        reviewingAs: approverRole(scope, sectionId, info?.departmentId),
+      };
+    }),
+  });
 });
 
-// Faculty & Admin review (approve or reject) a student leave or OD request
+// Class teacher, HOD or admin approves or rejects a pending leave / OD request.
 academicRouter.patch('/leave-requests/:id/review', requireAuthentication, requireRole('TEACHER', 'ADMIN'), async (req, res) => {
   const leaveId = typeof req.params.id === 'string' ? req.params.id.trim() : '';
-  if (!leaveId) {
-    return res.status(400).json({ error: 'Leave request ID is required' });
-  }
+  if (!leaveId) return res.status(400).json({ error: 'Leave request ID is required' });
 
   const parseResult = reviewLeaveSchema.safeParse(req.body);
   if (!parseResult.success) {
     return res.status(400).json({ error: parseResult.error.issues[0]?.message ?? 'Invalid review data' });
   }
-
   const { status, reviewRemarks } = parseResult.data;
-  const ctx = await resolveCallerAcademicContext(req.auth!.sub, req.auth!.role, req.auth!.institutionId);
 
+  const scope = await resolveSupervisionScope(req.auth!.sub, req.auth!.role);
   const existing = await db.select().from(leaveRequests).where(eq(leaveRequests.id, leaveId)).get();
-  if (!existing) {
+  const enrollment = existing && scope
+    ? await db.select().from(enrollments).where(and(eq(enrollments.studentId, existing.studentId), eq(enrollments.status, 'ACTIVE'))).get()
+    : undefined;
+  // Same answer for "missing" and "not yours", so request IDs cannot be probed.
+  if (!scope || !existing || !enrollment || !scope.sectionIds.has(enrollment.sectionId)) {
     return res.status(404).json({ error: 'Leave request not found' });
   }
-
-  const now = new Date().toISOString();
-  await db
-    .update(leaveRequests)
-    .set({
-      status,
-      reviewRemarks: reviewRemarks || null,
-      reviewedByTeacherId: ctx.teacherId ?? null,
-      reviewedAt: now,
-      updatedAt: now,
-    })
-    .where(eq(leaveRequests.id, leaveId));
-
-  if (ctx.institutionId) {
-    await db.insert(auditLogs).values({
-      id: randomUUID(),
-      collegeId: ctx.institutionId,
-      action: 'LEAVE_REVIEWED',
-      details: `${req.auth!.role} marked leave request ${leaveId} as ${status} (actor: ${req.auth!.sub})`,
-    });
+  if (existing.status !== 'PENDING') {
+    return res.status(409).json({ error: `This request was already ${existing.status.toLowerCase()}` });
   }
 
+  const info = (await describeSections([enrollment.sectionId])).get(enrollment.sectionId);
+  const role = approverRole(scope, enrollment.sectionId, info?.departmentId);
+  const now = new Date().toISOString();
+  const updatedRows = await db.update(leaveRequests)
+    .set({ status, reviewRemarks: reviewRemarks || null, reviewedByTeacherId: scope.teacherId, reviewedAt: now, updatedAt: now })
+    .where(and(eq(leaveRequests.id, leaveId), eq(leaveRequests.status, 'PENDING')))
+    .returning({ id: leaveRequests.id });
+  if (!updatedRows.length) return res.status(409).json({ error: 'This request was already reviewed' });
+
+  await db.insert(auditLogs).values({
+    id: randomUUID(),
+    collegeId: scope.collegeId,
+    action: 'LEAVE_REVIEWED',
+    details: `${role} marked leave request ${leaveId} as ${status} (actor: ${req.auth!.sub})`,
+  });
+
   const updated = await db.select().from(leaveRequests).where(eq(leaveRequests.id, leaveId)).get();
-  return res.json({ leaveRequest: updated });
+  return res.json({ leaveRequest: updated, reviewedAs: role });
 });
 
 

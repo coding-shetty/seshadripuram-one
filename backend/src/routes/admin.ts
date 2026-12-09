@@ -177,17 +177,25 @@ adminRouter.put('/sections/:id/class-teacher', requireAuthentication, requireRol
   }
   const { teacherId } = parseResult.data;
 
-  const section = await db.select().from(sections).where(eq(sections.id, sectionId)).get();
+  const inCollege = (await sectionsForCollege(req.collegeId!)).some((s) => s.id === sectionId);
+  const section = inCollege ? await db.select().from(sections).where(eq(sections.id, sectionId)).get() : undefined;
   if (!section) {
     return res.status(404).json({ error: 'Section not found' });
   }
 
-  const teacher = await db.select().from(teachers).where(eq(teachers.id, teacherId)).get();
+  const teacher = await db.select({ id: teachers.id }).from(teachers).innerJoin(users, eq(teachers.userId, users.id))
+    .where(and(eq(teachers.id, teacherId), eq(users.collegeId, req.collegeId!))).get();
   if (!teacher) {
     return res.status(404).json({ error: 'Teacher not found' });
   }
 
   await db.transaction(async (tx) => {
+    // The previous class teacher stays in the class group as a subject teacher.
+    if (section.classTeacherId && section.classTeacherId !== teacherId) {
+      await tx.update(classGroupMembers).set({ role: 'SUBJECT_TEACHER' }).where(and(
+        eq(classGroupMembers.sectionId, sectionId), eq(classGroupMembers.teacherId, section.classTeacherId),
+      ));
+    }
     await tx.update(sections).set({ classTeacherId: teacherId }).where(eq(sections.id, sectionId));
 
     const existingMember = await tx.select().from(classGroupMembers).where(and(
@@ -218,6 +226,30 @@ adminRouter.put('/sections/:id/class-teacher', requireAuthentication, requireRol
   return res.json({ message: 'Class teacher assigned successfully', sectionId, classTeacherId: teacherId });
 });
 
+const assignHodSchema = z.object({ teacherId: z.string().trim().min(1).nullable() });
+
+// Marks a teacher as Head of Department (or clears it with teacherId: null).
+// The HOD can approve sign-ups and leave for every class in the department.
+adminRouter.put('/departments/:id/hod', requireAuthentication, requireRole('ADMIN'), requireCollege, async (req, res) => {
+  const parsed = assignHodSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ error: 'teacherId is required (or null to clear)' });
+  const departmentId = String(req.params.id);
+  const department = await db.select().from(departments).where(and(eq(departments.id, departmentId), eq(departments.institutionId, req.collegeId!))).get();
+  if (!department) return res.status(404).json({ error: 'Department not found' });
+
+  const { teacherId } = parsed.data;
+  if (teacherId) {
+    const teacher = await db.select({ id: teachers.id }).from(teachers).innerJoin(users, eq(teachers.userId, users.id))
+      .where(and(eq(teachers.id, teacherId), eq(users.collegeId, req.collegeId!), eq(teachers.isActive, true))).get();
+    if (!teacher) return res.status(404).json({ error: 'Teacher not found in this college' });
+  }
+  await db.update(departments).set({ hodTeacherId: teacherId }).where(eq(departments.id, departmentId));
+  await db.insert(auditLogs).values({
+    id: randomUUID(), action: teacherId ? 'HOD_ASSIGNED' : 'HOD_CLEARED', collegeId: req.collegeId!,
+    details: JSON.stringify({ departmentId, teacherId, assignedBy: req.auth!.sub }),
+  });
+  return res.json({ departmentId, hodTeacherId: teacherId });
+});
 
 const previewSchema = z.object({
   entity: z.string().trim().min(1, 'Entity is required'),

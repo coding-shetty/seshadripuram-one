@@ -221,6 +221,45 @@ function resetChallengeKey(canonicalInstitutionId: string): string {
 
 const GENERIC_RESET_MESSAGE = "If the account exists and is activated, a reset code will be sent to its registered email";
 
+const signupRequestSchema = z.object({
+  institutionId: z.string().trim().min(3, "Enter your university or college number").max(40),
+  email: z.email("Enter a valid email address").trim().max(254),
+});
+
+const signupCompleteSchema = z.object({
+  institutionId: z.string().trim().min(3, "Enter your university or college number").max(40),
+  otp: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your email"),
+  password: z.string().min(12, "Password must be at least 12 characters").refine((value) => Buffer.byteLength(value, "utf8") <= 72, "Password must be at most 72 UTF-8 bytes"),
+});
+
+/** Sign-up codes use their own key so they can never be used for activation or reset. */
+function signupChallengeKey(studentNumber: string): string {
+  return `signup:${studentNumber.trim().toLowerCase()}`;
+}
+
+export const PENDING_APPROVAL_MESSAGE = "Your account is waiting for approval from your class teacher. You can sign in once it is approved.";
+
+function maskEmail(email: string): string {
+  const [local = "", domain = ""] = email.split("@");
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}${"*".repeat(Math.max(1, local.length - visible.length))}@${domain}`;
+}
+
+/** The student and their login account for a number, if the college has them. */
+async function findStudentForSignup(studentNumber: string) {
+  const clean = studentNumber.trim().toLowerCase();
+  const student = await db.select().from(students).where(sql`lower(${students.studentId}) = ${clean}`).get();
+  if (!student?.isActive) return null;
+  const user = student.userId ? await db.select().from(users).where(eq(users.id, student.userId)).get() : undefined;
+  if (user && (user.role !== "STUDENT" || !user.isActive)) return null;
+  return { student, user };
+}
+
+async function emailBelongsToAnotherAccount(email: string, userId: string | undefined): Promise<boolean> {
+  const owner = await db.select({ id: users.id }).from(users).where(sql`lower(${users.contactEmail}) = ${email.toLowerCase()}`).get();
+  return Boolean(owner && owner.id !== userId);
+}
+
 const logoutSchema = z.object({
   refreshToken: z.string().trim().optional(),
 });
@@ -329,7 +368,7 @@ export function createAuthRouter(options: AuthRouterOptions = {}): Router {
       if (!identity || !identity.isActive || !identity.contactEmail) {
         return res.status(202).json({ message: "If the account is eligible, an OTP will be sent to its registered contact method" });
       }
-      if (identity.accountStatus === "ACTIVE") {
+      if (identity.accountStatus !== "PRE_PROVISIONED") {
         return res.status(202).json({ message: "If the account is eligible, an OTP will be sent to its registered contact method" });
       }
 
@@ -372,7 +411,7 @@ export function createAuthRouter(options: AuthRouterOptions = {}): Router {
     }
 
     const identity = await resolveIdentity(institutionId, { persist: true });
-    if (!identity || !identity.isActive || identity.accountStatus === "ACTIVE") {
+    if (!identity || !identity.isActive || identity.accountStatus !== "PRE_PROVISIONED") {
       await db.delete(otpSessions).where(eq(otpSessions.institutionId, institutionId));
       return res.status(400).json({ error: "Account is not eligible for activation" });
     }
@@ -429,6 +468,96 @@ export function createAuthRouter(options: AuthRouterOptions = {}): Router {
     if (!activated) return res.status(401).json({ error: "Activation verification is required" });
     await audit("ACTIVATION_COMPLETED", `Account activated for ${identity.userId}`, identity.collegeId);
     return res.status(204).send();
+  });
+
+  router.post("/signup/request", authIpLimiter, activationLimiter, async (req, res) => {
+    const result = signupRequestSchema.safeParse(req.body ?? {});
+    if (!result.success) return res.status(400).json({ error: result.error.issues[0]?.message ?? "Number and email are required" });
+    const email = result.data.email.toLowerCase();
+
+    const found = await findStudentForSignup(result.data.institutionId);
+    if (!found) {
+      return res.status(404).json({ error: "We could not find this number in the college list. Check it, or ask your class teacher." });
+    }
+    const status = found.user?.accountStatus ?? "PRE_PROVISIONED";
+    if (status === "ACTIVE") return res.status(409).json({ error: "This number already has an account. Sign in, or use Forgot password." });
+    if (status === "PENDING_APPROVAL") return res.status(409).json({ error: PENDING_APPROVAL_MESSAGE, code: "PENDING_APPROVAL" });
+    if (await emailBelongsToAnotherAccount(email, found.user?.id)) {
+      return res.status(409).json({ error: "This email is already linked to another account. Use a different email." });
+    }
+
+    try {
+      const otp = otpService.generateOtp();
+      const otpHash = await bcrypt.hash(otp, 12);
+      const key = signupChallengeKey(found.student.studentId);
+      await db.insert(otpSessions).values({ institutionId: key, otpHash, expiresAt: Date.now() + otpExpiryMs, pendingEmail: email })
+        .onConflictDoUpdate({ target: otpSessions.institutionId, set: { otpHash, expiresAt: Date.now() + otpExpiryMs, attempts: 0, pendingEmail: email } });
+      await otpService.sendOtp(email, otp);
+      await audit("SIGNUP_CODE_SENT", JSON.stringify({ studentId: found.student.studentId }), found.user?.collegeId);
+      return res.status(202).json({ message: `We sent a 6-digit code to ${maskEmail(email)}. It expires in 10 minutes.` });
+    } catch {
+      return res.status(503).json({ error: "Sign-up is temporarily unavailable. Please try again shortly." });
+    }
+  });
+
+  router.post("/signup/complete", authIpLimiter, verifyOtpLimiter, async (req, res) => {
+    const result = signupCompleteSchema.safeParse(req.body ?? {});
+    if (!result.success) return res.status(400).json({ error: result.error.issues[0]?.message ?? "Number, code and password are required" });
+    const { otp, password } = result.data;
+    const invalid = () => res.status(400).json({ error: "The code is invalid or has expired. Request a new one." });
+
+    const found = await findStudentForSignup(result.data.institutionId);
+    if (!found) return invalid();
+    const key = signupChallengeKey(found.student.studentId);
+    const challenge = await db.select().from(otpSessions).where(eq(otpSessions.institutionId, key)).get();
+    if (!challenge?.pendingEmail || Date.now() > challenge.expiresAt) {
+      if (challenge) await db.delete(otpSessions).where(eq(otpSessions.institutionId, key));
+      return invalid();
+    }
+    if (challenge.attempts >= 5) {
+      await db.delete(otpSessions).where(eq(otpSessions.institutionId, key));
+      return res.status(429).json({ error: "Too many attempts. Request a new code." });
+    }
+    if (!(await bcrypt.compare(otp, challenge.otpHash))) {
+      await db.update(otpSessions).set({ attempts: sql`${otpSessions.attempts} + 1` }).where(and(eq(otpSessions.institutionId, key), eq(otpSessions.otpHash, challenge.otpHash)));
+      return invalid();
+    }
+
+    const email = challenge.pendingEmail;
+    const passwordHash = await bcrypt.hash(password, 12);
+    let outcome: "ok" | "code" | "email" | "state";
+    try {
+      outcome = await db.transaction(async (tx) => {
+        const consumed = await tx.delete(otpSessions).where(and(
+          eq(otpSessions.institutionId, key), eq(otpSessions.otpHash, challenge.otpHash), gt(otpSessions.expiresAt, Date.now()), lt(otpSessions.attempts, 5),
+        )).returning({ id: otpSessions.institutionId });
+        if (!consumed.length) return "code";
+        const owner = await tx.select({ id: users.id }).from(users).where(sql`lower(${users.contactEmail}) = ${email}`).get();
+        if (owner && owner.id !== found.user?.id) return "email";
+        let userId = found.user?.id;
+        if (!userId) {
+          userId = randomUUID();
+          await tx.insert(users).values({ id: userId, role: "STUDENT", institutionId: found.student.studentId, contactEmail: email, passwordHash, accountStatus: "PENDING_APPROVAL" });
+          await tx.update(students).set({ userId }).where(eq(students.id, found.student.id));
+        } else {
+          const updated = await tx.update(users).set({ contactEmail: email, passwordHash, accountStatus: "PENDING_APPROVAL", updatedAt: new Date().toISOString() })
+            .where(and(eq(users.id, userId), eq(users.accountStatus, "PRE_PROVISIONED"), eq(users.isActive, true)))
+            .returning({ id: users.id });
+          if (!updated.length) return "state";
+        }
+        await tx.update(students).set({ contactEmail: email }).where(eq(students.id, found.student.id));
+        return "ok";
+      });
+    } catch {
+      // The unique email index is the final guard against a race between two sign-ups.
+      outcome = "email";
+    }
+    if (outcome === "code") return invalid();
+    if (outcome === "email") return res.status(409).json({ error: "This email is already linked to another account. Use a different email." });
+    if (outcome === "state") return res.status(409).json({ error: "This number already has an account. Sign in, or use Forgot password." });
+
+    await audit("SIGNUP_COMPLETED", JSON.stringify({ studentId: found.student.studentId }), found.user?.collegeId);
+    return res.status(201).json({ status: "PENDING_APPROVAL", message: "Account created. Your class teacher will approve it soon; then you can sign in." });
   });
 
   const forgotPasswordLimiter = rateLimit({
@@ -553,13 +682,17 @@ export function createAuthRouter(options: AuthRouterOptions = {}): Router {
 
     const identity = await resolveIdentity(institutionId);
     const user = identity ? await db.select().from(users).where(eq(users.id, identity.userId)).get() : undefined;
-    if (!identity || !identity.isActive || identity.accountStatus !== "ACTIVE" || !user?.passwordHash) {
+    const loginable = identity?.accountStatus === "ACTIVE" || identity?.accountStatus === "PENDING_APPROVAL";
+    if (!identity || !identity.isActive || !loginable || !user?.passwordHash) {
       await audit("LOGIN_FAILED", JSON.stringify({ institutionId, reason: "invalid_credentials" }));
       return res.status(401).json({ error: "Invalid credentials" });
     }
     if (!(await bcrypt.compare(password, user.passwordHash))) {
       await audit("LOGIN_FAILED", JSON.stringify({ institutionId, userId: user.id, reason: "invalid_credentials" }));
       return res.status(401).json({ error: "Invalid credentials" });
+    }
+    if (identity.accountStatus === "PENDING_APPROVAL") {
+      return res.status(403).json({ error: PENDING_APPROVAL_MESSAGE, code: "PENDING_APPROVAL" });
     }
 
     const session = await createSession(identity);

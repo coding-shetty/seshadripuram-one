@@ -19,7 +19,7 @@ void showUserProfileSheet(BuildContext context, WidgetRef ref) {
   };
 
   final roleColor = switch (user?.role) {
-    UserRole.student => AppColors.navy800,
+    UserRole.student => AppColors.purple800,
     UserRole.teacher => AppColors.gold500,
     UserRole.admin => AppColors.danger,
     null => AppColors.muted,
@@ -55,7 +55,7 @@ void showUserProfileSheet(BuildContext context, WidgetRef ref) {
                 children: [
                   CircleAvatar(
                     radius: 40,
-                    backgroundColor: AppColors.navy900,
+                    backgroundColor: AppColors.purple900,
                     child: Text(
                       user?.name.isNotEmpty == true ? user!.name[0].toUpperCase() : 'U',
                       style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: AppColors.gold300),

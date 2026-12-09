@@ -19,7 +19,8 @@
     "start": "node dist/src/index.js",
     "test:coverage": "vitest run --coverage",
     "maintenance": "tsx src/scripts/maintenance.ts",
-    "bootstrap:admin": "tsx src/scripts/bootstrapAdmin.ts"
+    "bootstrap:admin": "tsx src/scripts/bootstrapAdmin.ts",
+    "college:setup": "tsx src/scripts/setupCollege.ts"
   },
   "keywords": [],
   "author": "",
