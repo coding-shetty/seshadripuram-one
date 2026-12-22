@@ -49,7 +49,11 @@ class _AttendanceReviewScreenState extends ConsumerState<AttendanceReviewScreen>
           error: (error, _) => Center(child: Text(apiErrorMessage(error))),
           data: (data) => TabBarView(children: [
             ListView(children: [
-              for (final c in data.classes)
+              // Classes with attendance first, lowest average at the top.
+              for (final c in [...data.classes]
+                ..sort((a, b) => a.averagePercent == null
+                    ? (b.averagePercent == null ? 0 : 1)
+                    : (b.averagePercent == null ? -1 : a.averagePercent!.compareTo(b.averagePercent!))))
                 ListTile(
                   title: Text(c.label),
                   subtitle: Text(c.averagePercent == null

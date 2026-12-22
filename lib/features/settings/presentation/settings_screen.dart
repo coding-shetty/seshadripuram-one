@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/theme_provider.dart';
 import '../../../core/widgets/app_back_button.dart';
 import '../../auth/domain/user_role.dart';
 import '../../auth/presentation/auth_providers.dart';
@@ -120,7 +119,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
     final theme = Theme.of(context);
-    final themeMode = ref.watch(appThemeModeProvider);
 
     final roleLabel = switch (user?.role) {
       UserRole.student => 'STUDENT',
@@ -174,61 +172,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                       ],
                     ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Appearance Section
-          Text('APPEARANCE & THEME', style: theme.textTheme.labelMedium?.copyWith(color: AppColors.muted, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.palette_outlined, color: AppColors.gold500),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Theme Mode', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                            Text('Choose your preferred visual presentation', style: theme.textTheme.bodySmall),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  SegmentedButton<ThemeMode>(
-                    segments: const [
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        icon: Icon(Icons.brightness_auto, size: 18),
-                        label: Text('System'),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        icon: Icon(Icons.light_mode, size: 18),
-                        label: Text('Light'),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        icon: Icon(Icons.dark_mode, size: 18),
-                        label: Text('Dark'),
-                      ),
-                    ],
-                    selected: {themeMode},
-                    onSelectionChanged: (newSelection) {
-                      ref.read(appThemeModeProvider.notifier).setThemeMode(newSelection.first);
-                    },
                   ),
                 ],
               ),

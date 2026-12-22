@@ -5,11 +5,15 @@ decisions or the college's permission. Tick them off as you go.
 
 ## Now (free, about 1 hour in total)
 
+The full hosting steps are in `docs/hosting-guide.md`. To try every role on
+your own computer first, see `docs/demo-accounts.md`.
+
 - [ ] **App email account.** Create a new Gmail account just for the app, e.g.
-      `seshadripuram.one.app@gmail.com`. Turn on 2-Step Verification, then go to
-      Google Account → Security → App passwords and create one called
-      "Seshadripuram One". **Never paste this password into chat or GitHub.**
-      You will only type it into the hosting dashboard.
+      `seshadripuram.one.app@gmail.com`, and turn on 2-Step Verification. It is
+      the sender address for sign-up codes. Render's free plan blocks Gmail's
+      SMTP, so codes will go out through an email service such as Brevo; see
+      "Email" in `docs/hosting-guide.md`. **Never paste any password or API key
+      into chat or GitHub**; they go only into the hosting dashboard.
 - [ ] **Hosting accounts (free tiers, sign in with GitHub):**
   - [ ] Turso: the database. Create one database in the region closest to India.
   - [ ] Render (or another free Node/Docker host): runs the API.

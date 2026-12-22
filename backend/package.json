@@ -20,7 +20,8 @@
     "test:coverage": "vitest run --coverage",
     "maintenance": "tsx src/scripts/maintenance.ts",
     "bootstrap:admin": "tsx src/scripts/bootstrapAdmin.ts",
-    "college:setup": "tsx src/scripts/setupCollege.ts"
+    "college:setup": "tsx src/scripts/setupCollege.ts",
+    "demo:seed": "tsx src/scripts/seedDemo.ts"
   },
   "keywords": [],
   "author": "",
