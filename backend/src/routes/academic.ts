@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../db';
+import { insertInBatches } from '../db/batch';
 import {
   announcements,
   assessments,
@@ -489,51 +490,34 @@ academicRouter.post('/attendance', requireAuthentication, requireRole('TEACHER',
 
   const institutionId = ctx.institutionId;
 
+  const savedAt = new Date().toISOString();
   await db.transaction(async (tx) => {
-    for (const rec of records) {
-      const existing = await tx
-        .select({ id: attendanceRecords.id })
-        .from(attendanceRecords)
-        .where(
-          and(
-            eq(attendanceRecords.sectionId, sectionId),
-            eq(attendanceRecords.date, date),
-            eq(attendanceRecords.period, period),
-            eq(attendanceRecords.studentId, rec.studentId)
-          )
-        )
-        .get();
-
-      if (existing) {
-        await tx
-          .update(attendanceRecords)
-          .set({
-            status: rec.status,
-            remarks: rec.remarks ?? null,
-            subjectId: subjectId ?? null,
-            teacherId: ctx.teacherId ?? null,
-            recordedByUserId: req.auth!.sub,
-            updatedAt: new Date().toISOString(),
-          })
-          .where(eq(attendanceRecords.id, existing.id));
-      } else {
-        await tx.insert(attendanceRecords).values({
-          id: randomUUID(),
-          institutionId: institutionId ?? null,
-          sectionId,
-          subjectId: subjectId ?? null,
-          teacherId: ctx.teacherId ?? null,
-          date,
-          period,
-          studentId: rec.studentId,
-          status: rec.status,
-          remarks: rec.remarks ?? null,
-          recordedByUserId: req.auth!.sub,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        });
-      }
-    }
+    // One upsert for the whole class: a correction updates the existing row in place.
+    await insertInBatches(attendanceRecords, records.map((rec) => ({
+      id: randomUUID(),
+      institutionId: institutionId ?? null,
+      sectionId,
+      subjectId: subjectId ?? null,
+      teacherId: ctx.teacherId ?? null,
+      date,
+      period,
+      studentId: rec.studentId,
+      status: rec.status,
+      remarks: rec.remarks ?? null,
+      recordedByUserId: req.auth!.sub,
+      createdAt: savedAt,
+      updatedAt: savedAt,
+    })), (batch) => tx.insert(attendanceRecords).values(batch).onConflictDoUpdate({
+      target: [attendanceRecords.sectionId, attendanceRecords.date, attendanceRecords.period, attendanceRecords.studentId],
+      set: {
+        status: sql`excluded.status`,
+        remarks: sql`excluded.remarks`,
+        subjectId: sql`excluded.subject_id`,
+        teacherId: sql`excluded.teacher_id`,
+        recordedByUserId: sql`excluded.recorded_by_user_id`,
+        updatedAt: sql`excluded.updated_at`,
+      },
+    }));
 
     await tx.insert(auditLogs).values({
       id: randomUUID(),
@@ -1032,40 +1016,29 @@ academicRouter.post('/assessments/:assessmentId/marks', requireAuthentication, r
     }
   }
 
+  const savedAt = new Date().toISOString();
   await db.transaction(async (tx) => {
-    for (const rec of records) {
-      const marksVal = rec.status === 'PRESENT' ? rec.marksObtained : null;
-      const existing = await tx
-        .select({ id: studentMarks.id })
-        .from(studentMarks)
-        .where(and(eq(studentMarks.assessmentId, assessmentId), eq(studentMarks.studentId, rec.studentId)))
-        .get();
-
-      if (existing) {
-        await tx
-          .update(studentMarks)
-          .set({
-            marksObtained: marksVal,
-            status: rec.status,
-            remarks: rec.remarks ?? null,
-            gradedByUserId: req.auth!.sub,
-            updatedAt: new Date().toISOString(),
-          })
-          .where(eq(studentMarks.id, existing.id));
-      } else {
-        await tx.insert(studentMarks).values({
-          id: randomUUID(),
-          assessmentId,
-          studentId: rec.studentId,
-          marksObtained: marksVal,
-          status: rec.status,
-          remarks: rec.remarks ?? null,
-          gradedByUserId: req.auth!.sub,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        });
-      }
-    }
+    // One upsert for the whole class: a correction updates the existing row in place.
+    await insertInBatches(studentMarks, records.map((rec) => ({
+      id: randomUUID(),
+      assessmentId,
+      studentId: rec.studentId,
+      marksObtained: rec.status === 'PRESENT' ? rec.marksObtained : null,
+      status: rec.status,
+      remarks: rec.remarks ?? null,
+      gradedByUserId: req.auth!.sub,
+      createdAt: savedAt,
+      updatedAt: savedAt,
+    })), (batch) => tx.insert(studentMarks).values(batch).onConflictDoUpdate({
+      target: [studentMarks.assessmentId, studentMarks.studentId],
+      set: {
+        marksObtained: sql`excluded.marks_obtained`,
+        status: sql`excluded.status`,
+        remarks: sql`excluded.remarks`,
+        gradedByUserId: sql`excluded.graded_by_user_id`,
+        updatedAt: sql`excluded.updated_at`,
+      },
+    }));
 
     await tx.insert(auditLogs).values({
       id: randomUUID(),
