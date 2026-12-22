@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db';
+import { insertInBatches } from '../db/batch';
 import { auditLogs, departments, subjectOfferings, subjects, teachers, teachingAssignments, timetableEntries, users } from '../db/schema';
 import { requireAuthentication, requireRole } from '../middleware/auth';
 import { describeSections, resolveSupervisionScope } from '../services/supervision';
@@ -147,21 +148,19 @@ timetableRouter.put('/classes/:sectionId', requireAuthentication, requireRole('A
 
   await db.transaction(async (tx) => {
     await tx.delete(timetableEntries).where(eq(timetableEntries.sectionId, sectionId));
-    for (const entry of entries) {
-      await tx.insert(timetableEntries).values({
-        id: randomUUID(),
-        institutionId: allowed.scope.collegeId,
-        sectionId,
-        teacherId: entry.teacherId ?? null,
-        dayOfWeek: entry.dayOfWeek,
-        startTime: entry.startTime,
-        endTime: entry.endTime,
-        subject: entry.subjectId ? subjectName.get(entry.subjectId)! : entry.subject!,
-        teacherName: entry.teacherId ? teacherName.get(entry.teacherId)! : '',
-        room: entry.room || allowed.info.room || '',
-        sectionName: allowed.info.label,
-      });
-    }
+    await insertInBatches(timetableEntries, entries.map((entry) => ({
+      id: randomUUID(),
+      institutionId: allowed.scope.collegeId,
+      sectionId,
+      teacherId: entry.teacherId ?? null,
+      dayOfWeek: entry.dayOfWeek,
+      startTime: entry.startTime,
+      endTime: entry.endTime,
+      subject: entry.subjectId ? subjectName.get(entry.subjectId)! : entry.subject!,
+      teacherName: entry.teacherId ? teacherName.get(entry.teacherId)! : '',
+      room: entry.room || allowed.info.room || '',
+      sectionName: allowed.info.label,
+    })), (batch) => tx.insert(timetableEntries).values(batch));
     await tx.insert(auditLogs).values({
       id: randomUUID(), action: 'TIMETABLE_SAVED', collegeId: allowed.scope.collegeId,
       details: JSON.stringify({ sectionId, periods: entries.length, by: req.auth!.sub }),

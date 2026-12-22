@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { insertInBatches, selectInBatches } from '../db/batch';
 import {
   academicYears, auditLogs, departments, enrollments, institutions, programs, sections, semesters, students, users,
 } from '../db/schema';
@@ -8,6 +9,8 @@ import {
 /**
  * Operator-only setup of a college's academic structure and its student roster.
  * Every step is idempotent: running it twice changes nothing the second time.
+ * Existing rows are read up front and new ones written together, because Turso
+ * ends a transaction after 5 seconds.
  */
 
 const sectionSchema = z.object({
@@ -105,63 +108,74 @@ export async function applyCollegeStructure(tx: Tx, structure: CollegeStructure,
   }
   const academicYearId: string = year.id;
 
-  const semesterIdByNumber = new Map<number, string>();
+  const existingSemesters: (typeof semesters.$inferSelect)[] = await tx.select().from(semesters).where(eq(semesters.academicYearId, academicYearId));
+  const semesterIdByNumber = new Map(existingSemesters.map((row) => [row.number, row.id]));
+  const newSemesters: (typeof semesters.$inferInsert)[] = [];
   for (const sem of structure.semesters) {
-    let row = await tx.select().from(semesters).where(and(eq(semesters.academicYearId, academicYearId), eq(semesters.number, sem.number))).get();
-    if (!row) {
-      row = { id: randomUUID() };
-      await tx.insert(semesters).values({ id: row.id, academicYearId, number: sem.number, label: sem.label, isCurrent: sem.isCurrent });
-      bump(created, 'semesters');
-    }
-    semesterIdByNumber.set(sem.number, row.id);
+    if (semesterIdByNumber.has(sem.number)) continue;
+    const id = randomUUID();
+    newSemesters.push({ id, academicYearId, number: sem.number, label: sem.label, isCurrent: sem.isCurrent });
+    semesterIdByNumber.set(sem.number, id);
+    bump(created, 'semesters');
   }
+  await insertInBatches(semesters, newSemesters, (batch) => tx.insert(semesters).values(batch));
 
-  const departmentIdByCode = new Map<string, string>();
+  const existingDepartments: (typeof departments.$inferSelect)[] = await tx.select().from(departments).where(eq(departments.institutionId, collegeId));
+  const departmentIdByCode = new Map(existingDepartments.map((row) => [row.code, row.id]));
+  const newDepartments: (typeof departments.$inferInsert)[] = [];
   for (const dept of structure.departments) {
-    let row = await tx.select().from(departments).where(and(eq(departments.institutionId, collegeId), eq(departments.code, dept.code))).get();
-    if (!row) {
-      row = { id: randomUUID() };
-      await tx.insert(departments).values({ id: row.id, institutionId: collegeId, code: dept.code, name: dept.name });
-      bump(created, 'departments');
-    }
-    departmentIdByCode.set(dept.code, row.id);
+    if (departmentIdByCode.has(dept.code)) continue;
+    const id = randomUUID();
+    newDepartments.push({ id, institutionId: collegeId, code: dept.code, name: dept.name });
+    departmentIdByCode.set(dept.code, id);
+    bump(created, 'departments');
   }
+  await insertInBatches(departments, newDepartments, (batch) => tx.insert(departments).values(batch));
 
+  // A programme code is unique within its department, not across the college.
+  const programKey = (departmentId: string, code: string) => `${departmentId}|${code}`;
+  const existingPrograms = await selectInBatches([...departmentIdByCode.values()], (batch): Promise<(typeof programs.$inferSelect)[]> =>
+    tx.select().from(programs).where(inArray(programs.departmentId, batch)));
+  const programIdByKey = new Map(existingPrograms.map((row) => [programKey(row.departmentId, row.code), row.id]));
   const programIdByCode = new Map<string, string>();
+  const newPrograms: (typeof programs.$inferInsert)[] = [];
   for (const program of structure.programs) {
     const departmentId = departmentIdByCode.get(program.departmentCode)!;
-    let row = await tx.select().from(programs).where(and(eq(programs.departmentId, departmentId), eq(programs.code, program.code))).get();
-    if (!row) {
-      row = { id: randomUUID() };
-      await tx.insert(programs).values({
-        id: row.id, departmentId, code: program.code, name: program.name, level: program.level, durationSemesters: program.durationSemesters,
+    const key = programKey(departmentId, program.code);
+    let id = programIdByKey.get(key);
+    if (!id) {
+      id = randomUUID();
+      newPrograms.push({
+        id, departmentId, code: program.code, name: program.name, level: program.level, durationSemesters: program.durationSemesters,
       });
+      programIdByKey.set(key, id);
       bump(created, 'programs');
     }
-    programIdByCode.set(program.code, row.id);
+    programIdByCode.set(program.code, id);
   }
+  await insertInBatches(programs, newPrograms, (batch) => tx.insert(programs).values(batch));
 
+  const classKey = (programId: string, semesterId: string, name: string) => `${programId}|${semesterId}|${name}`;
+  const existingSections: (typeof sections.$inferSelect)[] = await tx.select().from(sections).where(eq(sections.academicYearId, academicYearId));
+  const sectionByClass = new Map(existingSections.map((row) => [classKey(row.programId, row.semesterId, row.name), row]));
   const sectionIdByKey = new Map<string, string>();
+  const changedSections: (typeof sections.$inferInsert)[] = [];
   for (const section of structure.sections) {
     const programId = programIdByCode.get(section.program)!;
     const semesterId = semesterIdByNumber.get(structure.yearToSemester[String(section.year)]!)!;
-    const row = await tx.select().from(sections).where(and(
-      eq(sections.programId, programId), eq(sections.academicYearId, academicYearId),
-      eq(sections.semesterId, semesterId), eq(sections.name, section.name),
-    )).get();
-    if (!row) {
-      const id = randomUUID();
-      await tx.insert(sections).values({ id, programId, academicYearId, semesterId, name: section.name, room: section.room, floor: section.floor });
-      sectionIdByKey.set(sectionKey(section.program, section.year, section.name), id);
-      bump(created, 'sections');
-    } else {
-      if (row.room !== section.room || row.floor !== section.floor) {
-        await tx.update(sections).set({ room: section.room, floor: section.floor }).where(eq(sections.id, row.id));
-        bump(updated, 'sectionRooms');
-      }
-      sectionIdByKey.set(sectionKey(section.program, section.year, section.name), row.id);
-    }
+    const row = sectionByClass.get(classKey(programId, semesterId, section.name));
+    const id = row?.id ?? randomUUID();
+    sectionIdByKey.set(sectionKey(section.program, section.year, section.name), id);
+    if (row && row.room === section.room && row.floor === section.floor) continue;
+    // For an existing class this row collides on the unique class index below, so only its room and floor change.
+    changedSections.push({ id: row ? randomUUID() : id, programId, academicYearId, semesterId, name: section.name, room: section.room, floor: section.floor });
+    if (row) bump(updated, 'sectionRooms');
+    else bump(created, 'sections');
   }
+  await insertInBatches(sections, changedSections, (batch) => tx.insert(sections).values(batch).onConflictDoUpdate({
+    target: [sections.programId, sections.academicYearId, sections.semesterId, sections.name],
+    set: { room: sql`excluded.room`, floor: sql`excluded.floor` },
+  }));
 
   return { collegeId, academicYearId, semesterIdByNumber, sectionIdByKey, report: { created, updated } };
 }
@@ -183,9 +197,28 @@ export interface RosterReport {
 export async function importRoster(tx: Tx, structure: CollegeStructure, setup: StructureResult, rawRows: unknown[]): Promise<RosterReport> {
   const report: RosterReport = { total: rawRows.length, createdStudents: 0, alreadyPresent: 0, enrolled: 0, needsReview: 0, bySection: {}, errors: [] };
   const seenIds = new Set<string>();
+  const parsedRows = rawRows.map((row) => rosterRowSchema.safeParse(row));
+  const numbers = [...new Set(parsedRows.flatMap((parsed) => (parsed.success ? [parsed.data.id.toUpperCase()] : [])))];
 
-  for (let index = 0; index < rawRows.length; index++) {
-    const parsed = rosterRowSchema.safeParse(rawRows[index]);
+  const knownStudents = await selectInBatches(numbers, (batch): Promise<{ id: string; number: string; collegeId: string | null }[]> =>
+    tx.select({ id: students.id, number: students.studentId, collegeId: users.collegeId })
+      .from(students).leftJoin(users, eq(students.userId, users.id)).where(inArray(students.studentId, batch)));
+  const studentByNumber = new Map(knownStudents.map((row) => [row.number, row]));
+  const accounts = await selectInBatches(numbers, (batch): Promise<{ number: string }[]> =>
+    tx.select({ number: users.institutionId }).from(users).where(inArray(users.institutionId, batch)));
+  const accountNumbers = new Set(accounts.map((row) => row.number));
+  const activeEnrollments = await selectInBatches(knownStudents.map((row) => row.id), (batch): Promise<{ studentId: string; needsReview: boolean }[]> =>
+    tx.select({ studentId: enrollments.studentId, needsReview: enrollments.needsReview }).from(enrollments).where(and(
+      inArray(enrollments.studentId, batch), eq(enrollments.academicYearId, setup.academicYearId), eq(enrollments.status, 'ACTIVE'),
+    )));
+  const enrollmentByStudent = new Map(activeEnrollments.map((row) => [row.studentId, row]));
+
+  const newUsers: (typeof users.$inferInsert)[] = [];
+  const newStudents: (typeof students.$inferInsert)[] = [];
+  const newEnrollments: (typeof enrollments.$inferInsert)[] = [];
+
+  for (let index = 0; index < parsedRows.length; index++) {
+    const parsed = parsedRows[index]!;
     if (!parsed.success) {
       report.errors.push({ row: index + 1, message: parsed.error.issues[0]?.message ?? 'Invalid row' });
       continue;
@@ -207,34 +240,31 @@ export async function importRoster(tx: Tx, structure: CollegeStructure, setup: S
       continue;
     }
 
-    let student = await tx.select().from(students).where(eq(students.studentId, studentNumber)).get();
-    if (student) {
-      const owner = student.userId ? await tx.select().from(users).where(eq(users.id, student.userId)).get() : undefined;
-      if (owner?.collegeId && owner.collegeId !== setup.collegeId) {
+    const known = studentByNumber.get(studentNumber);
+    let studentRowId = known?.id;
+    if (known) {
+      if (known.collegeId && known.collegeId !== setup.collegeId) {
         report.errors.push({ row: index + 1, id: studentNumber, message: 'Number belongs to another college' });
         continue;
       }
       report.alreadyPresent++;
-    } else {
-      const clash = await tx.select({ id: users.id }).from(users).where(eq(users.institutionId, studentNumber)).get();
-      if (clash) {
-        report.errors.push({ row: index + 1, id: studentNumber, message: 'Number is already used by a non-student account' });
-        continue;
-      }
+    } else if (accountNumbers.has(studentNumber)) {
+      report.errors.push({ row: index + 1, id: studentNumber, message: 'Number is already used by a non-student account' });
+      continue;
+    }
+    if (!studentRowId) {
       const userId = randomUUID();
-      student = { id: randomUUID(), userId };
-      await tx.insert(users).values({ id: userId, role: 'STUDENT', institutionId: studentNumber, collegeId: setup.collegeId, contactEmail: null });
-      await tx.insert(students).values({ id: student.id, userId, studentId: studentNumber, fullName: row.name, contactEmail: '' });
+      studentRowId = randomUUID();
+      newUsers.push({ id: userId, role: 'STUDENT', institutionId: studentNumber, collegeId: setup.collegeId, contactEmail: null });
+      newStudents.push({ id: studentRowId, userId, studentId: studentNumber, fullName: row.name, contactEmail: '' });
       report.createdStudents++;
     }
 
     const needsReview = !CONFIRMED_SECTION_SOURCES.has(row.sectionSource ?? 'sheet');
-    const existingEnrollment = await tx.select().from(enrollments).where(and(
-      eq(enrollments.studentId, student.id), eq(enrollments.academicYearId, setup.academicYearId), eq(enrollments.status, 'ACTIVE'),
-    )).get();
+    const existingEnrollment = enrollmentByStudent.get(studentRowId);
     if (!existingEnrollment) {
-      await tx.insert(enrollments).values({
-        id: randomUUID(), studentId: student.id, sectionId, academicYearId: setup.academicYearId, semesterId, needsReview,
+      newEnrollments.push({
+        id: randomUUID(), studentId: studentRowId, sectionId, academicYearId: setup.academicYearId, semesterId, needsReview,
       });
       report.enrolled++;
     }
@@ -242,6 +272,10 @@ export async function importRoster(tx: Tx, structure: CollegeStructure, setup: S
     if (existingEnrollment?.needsReview ?? needsReview) report.needsReview++;
     bump(report.bySection, key);
   }
+
+  await insertInBatches(users, newUsers, (batch) => tx.insert(users).values(batch));
+  await insertInBatches(students, newStudents, (batch) => tx.insert(students).values(batch));
+  await insertInBatches(enrollments, newEnrollments, (batch) => tx.insert(enrollments).values(batch));
 
   if (report.createdStudents || report.enrolled) {
     await tx.insert(auditLogs).values({
