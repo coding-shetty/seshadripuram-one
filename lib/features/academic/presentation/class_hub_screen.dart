@@ -265,10 +265,12 @@ class _ClassHubScreenState extends ConsumerState<ClassHubScreen> {
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(
-                                        'Subject Faculty in this Group (${hub.invitedFaculty.length}):',
-                                        style: theme.textTheme.labelMedium?.copyWith(
-                                          color: theme.colorScheme.onPrimaryContainer.withAlpha(200),
+                                      Expanded(
+                                        child: Text(
+                                          'Subject Faculty in this Group (${hub.invitedFaculty.length}):',
+                                          style: theme.textTheme.labelMedium?.copyWith(
+                                            color: theme.colorScheme.onPrimaryContainer.withAlpha(200),
+                                          ),
                                         ),
                                       ),
                                       if (hub.canManageFaculty)
@@ -353,9 +355,11 @@ class _ClassHubScreenState extends ConsumerState<ClassHubScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                'Class Announcements & Feed',
-                                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                              Expanded(
+                                child: Text(
+                                  'Class Announcements & Feed',
+                                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                                ),
                               ),
                               FilledButton.icon(
                                 onPressed: () => _openCreatePostModal(currentSectionId, hub.canManageFaculty),

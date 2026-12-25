@@ -252,8 +252,18 @@ class _DashboardHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 4),
+        Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
+      ],
+    );
+    // On phones the icons leave too little room, so the title gets its own line.
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final bar = Row(
+      crossAxisAlignment: narrow ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: [
         if (showBackButton) ...[
           const AppBackLeadingButton(),
@@ -261,22 +271,18 @@ class _DashboardHeader extends StatelessWidget {
         ],
         const _BrandMark(),
         const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 4),
-              Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
-            ],
-          ),
-        ),
+        if (narrow) const Spacer() else Expanded(child: heading),
         ...actions,
         if (showLogout) ...[
           const SizedBox(width: AppSpacing.xs),
           const LogoutButton(),
         ],
       ],
+    );
+    if (!narrow) return bar;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [bar, const SizedBox(height: AppSpacing.md), heading],
     );
   }
 }
@@ -514,4 +520,52 @@ class AnnouncementTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Number boxes in even rows: two per row on phones, more on wide screens.
+class StatGrid extends StatelessWidget {
+  const StatGrid({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = AppSpacing.sm;
+    return LayoutBuilder(builder: (context, constraints) {
+      final columns = ((constraints.maxWidth + gap) / (180 + gap)).floor().clamp(2, 4);
+      return Column(children: [
+        for (var start = 0; start < children.length; start += columns) ...[
+          if (start > 0) const SizedBox(height: gap),
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var i = start; i < start + columns; i++) ...[
+                if (i > start) const SizedBox(width: gap),
+                Expanded(child: i < children.length ? children[i] : const SizedBox.shrink()),
+              ],
+            ]),
+          ),
+        ],
+      ]);
+    });
+  }
+}
+
+/// Dashboard shortcuts: full-width buttons on phones, side by side when wide.
+class ActionButtons extends StatelessWidget {
+  const ActionButtons({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
+        if (constraints.maxWidth >= 560) {
+          return Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: children);
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (index, child) in children.indexed) ...[
+            if (index > 0) const SizedBox(height: AppSpacing.sm),
+            child,
+          ],
+        ]);
+      });
 }

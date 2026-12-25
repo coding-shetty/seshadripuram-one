@@ -303,7 +303,7 @@ class _AddTeacherModalState extends ConsumerState<_AddTeacherModal> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Provision New Faculty', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                  Expanded(child: Text('Provision New Faculty', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold))),
                   IconButton(
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.of(context).pop(),

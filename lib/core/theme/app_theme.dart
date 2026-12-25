@@ -49,7 +49,7 @@ class AppTheme {
       error: AppColors.danger,
     );
 
-    final baseText = Typography.material2021().black;
+    final baseText = Typography.material2021().black.apply(fontFamily: 'Outfit');
 
     return ThemeData(
       useMaterial3: true,
@@ -120,15 +120,16 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.purple800,
           foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(52),
+          // Never use Size.fromHeight here: its endless width breaks buttons in rows.
+          minimumSize: const Size(64, 52),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.purple800,
-          minimumSize: const Size.fromHeight(48),
+          minimumSize: const Size(64, 48),
           side: const BorderSide(color: AppColors.purple700),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
         ),
@@ -161,7 +162,7 @@ class AppTheme {
       error: const Color(0xFFF87171),
     );
 
-    final baseText = Typography.material2021().white;
+    final baseText = Typography.material2021().white.apply(fontFamily: 'Outfit');
 
     return ThemeData(
       useMaterial3: true,
@@ -225,15 +226,15 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.gold500,
           foregroundColor: AppColors.purple950,
-          minimumSize: const Size.fromHeight(52),
+          minimumSize: const Size(64, 52),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.gold300,
-          minimumSize: const Size.fromHeight(48),
+          minimumSize: const Size(64, 48),
           side: const BorderSide(color: Color(0xFF5B2E73)),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
         ),

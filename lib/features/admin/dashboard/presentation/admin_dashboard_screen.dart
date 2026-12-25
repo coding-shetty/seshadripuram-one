@@ -66,48 +66,34 @@ class AdminDashboardScreen extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
         statsAsync.when(
-          data: (stats) => Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
+          data: (stats) => StatGrid(
             children: [
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Active students',
                   value: '${stats.activeStudents}',
                   icon: Icons.school_outlined,
                   accent: AppColors.purple800,
                 ),
-              ),
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Faculty members',
                   value: '${stats.facultyMembers}',
                   icon: Icons.people_outline,
                   accent: AppColors.gold500,
                   onTap: () => context.push('/admin/faculty'),
                 ),
-              ),
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Pending imports',
                   value: '${stats.pendingImports}',
                   icon: Icons.file_upload_outlined,
                   accent: AppColors.warning,
                 ),
-              ),
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Classes',
                   value: '${stats.activeSections}',
                   icon: Icons.group_work_outlined,
                   accent: AppColors.success,
                   onTap: () => context.push('/admin/structure'),
                 ),
-              ),
             ],
           ),
           loading: () => const LinearProgressIndicator(),
@@ -122,7 +108,7 @@ class AdminDashboardScreen extends ConsumerWidget {
         const SizedBox(height: AppSpacing.xl),
         Text('Administration tools', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: AppSpacing.sm),
-        Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
+        ActionButtons(children: [
           OutlinedButton.icon(
             onPressed: () => context.push('/admin/approvals'),
             icon: const Icon(Icons.how_to_reg_outlined),

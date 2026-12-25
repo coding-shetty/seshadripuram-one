@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:seshadripuram_one/core/theme/app_theme.dart';
 import 'package:seshadripuram_one/features/academic/domain/academic_models.dart';
 import 'package:seshadripuram_one/features/academic/presentation/academic_providers.dart';
 import 'package:seshadripuram_one/features/academic/presentation/class_hub_screen.dart';
@@ -8,7 +9,11 @@ import 'package:seshadripuram_one/features/auth/domain/app_user.dart';
 import 'package:seshadripuram_one/features/auth/domain/user_role.dart';
 import 'package:seshadripuram_one/features/auth/presentation/auth_providers.dart';
 
+import 'helpers/real_fonts.dart';
+
 void main() {
+  setUpAll(loadRealFonts);
+
   testWidgets('ClassHubScreen renders class groups, posts, and details accurately', (tester) async {
     const sampleSection = ClassSectionItem(
       id: 'sec-bca-4a',
@@ -77,6 +82,11 @@ void main() {
       institutionId: 'inst-1',
     );
 
+    // A phone-width screen with the real theme; tall so everything is built.
+    tester.view.physicalSize = const Size(360, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -85,8 +95,9 @@ void main() {
           classHubDetailsProvider('sec-bca-4a').overrideWith((ref) async => sampleDetails),
           classPostsProvider('sec-bca-4a').overrideWith((ref) async => samplePosts),
         ],
-        child: const MaterialApp(
-          home: ClassHubScreen(),
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const ClassHubScreen(),
         ),
       ),
     );

@@ -181,7 +181,10 @@ academicRouter.get('/announcements', requireAuthentication, async (req, res) => 
   const conditions = [
     eq(announcements.isPublished, true),
     eq(announcements.institutionId, ctx.institutionId),
-    or(isNull(announcements.audienceRole), eq(announcements.audienceRole, role), eq(announcements.audienceRole, 'ALL')),
+    // Admins manage notices, so they see every audience in their own college.
+    role === 'ADMIN'
+      ? undefined
+      : or(isNull(announcements.audienceRole), eq(announcements.audienceRole, role), eq(announcements.audienceRole, 'ALL')),
   ];
 
   if (role === 'STUDENT') {
@@ -373,12 +376,14 @@ academicRouter.get('/my-sections', requireAuthentication, requireRole('TEACHER',
       .from(sections)
       .where(and(inArray(sections.id, ctx.sectionIds), eq(sections.isActive, true)))
       .orderBy(asc(sections.name));
-    return res.json({ sections: teacherSections });
+    const classes = await describeSections(teacherSections.map((s) => s.id));
+    return res.json({ sections: teacherSections.map((s) => ({ ...s, label: classes.get(s.id)?.label ?? s.name })) });
   }
 
   // Admin gets all active sections for the college
   const adminSections = await sectionsForCollege(ctx.institutionId);
-  return res.json({ sections: adminSections.map((s) => ({ id: s.id, name: s.name })) });
+  const classes = await describeSections(adminSections.map((s) => s.id));
+  return res.json({ sections: adminSections.map((s) => ({ id: s.id, name: s.name, label: classes.get(s.id)?.label ?? s.name })) });
 });
 
 academicRouter.get('/sections/:sectionId/students', requireAuthentication, requireRole('TEACHER', 'ADMIN'), async (req, res) => {

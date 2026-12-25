@@ -301,7 +301,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Application Version:', style: TextStyle(fontWeight: FontWeight.w600)),
-                      Text('v1.0.0 Production', style: TextStyle(color: AppColors.muted)),
+                      Text('v1.0.1 Production', style: TextStyle(color: AppColors.muted)),
                     ],
                   ),
                 ],

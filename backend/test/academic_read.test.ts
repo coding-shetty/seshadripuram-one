@@ -7,6 +7,7 @@ import {
   academicYears,
   activationGrants,
   announcements,
+  auditLogs,
   attendanceRecords,
   authSessions,
   departments,
@@ -51,6 +52,7 @@ describe('academic data scoping across institutions and sections', () => {
   let announcementInstBId: string;
 
   async function cleanupAll() {
+    await db.delete(auditLogs);
     await db.delete(attendanceRecords);
     await db.delete(teachingAssignments);
     await db.delete(enrollments);
@@ -324,6 +326,36 @@ describe('academic data scoping across institutions and sections', () => {
     // Must NOT see Section B notice or Inst B notices
     expect(ids).not.toContain(announcementSecBId);
     expect(ids).not.toContain(announcementInstBId);
+  });
+
+  it('gives each class a label that tells same-named sections apart', async () => {
+    const res = await request(app).get('/api/academic/my-sections')
+      .set('Authorization', `Bearer ${token(teacherAUserId, 'TEACHER', 'TEA-A')}`).expect(200);
+    expect(res.body.sections).toHaveLength(1);
+    expect(res.body.sections[0].id).toBe(secAId);
+    expect(res.body.sections[0].label).toMatch(/^\S+.* · Sem \d+ · /);
+  });
+
+  it('shows an admin the notices they sent only to students, and keeps them from teachers', async () => {
+    const adminUserId = randomUUID();
+    await db.insert(users).values({ id: adminUserId, institutionId: 'ADM-A', collegeId: instAId, role: 'ADMIN', accountStatus: 'ACTIVE' });
+    const created = await request(app)
+      .post('/api/academic/announcements')
+      .set('Authorization', `Bearer ${token(adminUserId, 'ADMIN', 'ADM-A')}`)
+      .send({ title: 'Exam form', body: 'Submit it by Friday.', audienceRole: 'STUDENT' })
+      .expect(201);
+
+    const idsFor = async (userId: string, role: 'STUDENT' | 'TEACHER' | 'ADMIN', login: string) => {
+      const res = await request(app).get('/api/academic/announcements')
+        .set('Authorization', `Bearer ${token(userId, role, login)}`).expect(200);
+      return res.body.announcements.map((a: { id: string }) => a.id);
+    };
+    const adminIds = await idsFor(adminUserId, 'ADMIN', 'ADM-A');
+    expect(adminIds).toContain(created.body.id);
+    expect(adminIds).not.toContain(announcementInstBId);
+    expect(await idsFor(studentAUserId, 'STUDENT', 'STU-A')).toContain(created.body.id);
+    expect(await idsFor(studentBUserId, 'STUDENT', 'STU-B')).toContain(created.body.id);
+    expect(await idsFor(teacherAUserId, 'TEACHER', 'TEA-A')).not.toContain(created.body.id);
   });
 
   it("prevents a teacher from modifying or posting to another teacher's section", async () => {

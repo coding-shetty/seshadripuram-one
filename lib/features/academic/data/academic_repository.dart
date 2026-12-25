@@ -107,7 +107,8 @@ class AcademicRepository {
     final items = response.data?['sections'] as List<dynamic>? ?? const [];
     return items.whereType<Map<String, dynamic>>().map((s) => {
       'id': s['id']?.toString() ?? '',
-      'name': s['name']?.toString() ?? '',
+      // Many classes are just called "A", so prefer "BCA · Sem 3 · A".
+      'name': (s['label'] ?? s['name'])?.toString() ?? '',
     }).toList();
   }
 
