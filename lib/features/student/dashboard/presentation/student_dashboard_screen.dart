@@ -61,86 +61,63 @@ class StudentDashboardScreen extends ConsumerWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= 720;
-          final stats = Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
+          final stats = StatGrid(
             children: [
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Attendance',
                   value: attendanceValue,
                   icon: Icons.event_available,
                   accent: AppColors.success,
                   onTap: () => context.push('/student/attendance'),
                 ),
-              ),
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Grade Card',
                   value: gradesValue,
                   icon: Icons.auto_graph_outlined,
                   accent: AppColors.gold500,
                   onTap: () => context.push('/student/marks'),
                 ),
-              ),
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Full Timetable',
                   value: 'Live',
                   icon: Icons.schedule,
                   accent: AppColors.warning,
                   onTap: () => context.push('/student/timetable'),
                 ),
-              ),
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Assignments',
                   value: 'Due dates',
                   icon: Icons.assignment_outlined,
                   accent: AppColors.crimson,
                   onTap: () => context.push('/student/assignments'),
                 ),
-              ),
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Leave & OD',
                   value: 'Apply',
                   icon: Icons.event_note_outlined,
                   accent: AppColors.purple700,
                   onTap: () => context.push('/student/leaves'),
                 ),
-              ),
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Class Hub',
                   value: 'Group',
                   icon: Icons.groups_outlined,
                   accent: AppColors.purple700,
                   onTap: () => context.push('/student/class-hub'),
                 ),
-              ),
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Subject Notes',
                   value: 'Materials',
                   icon: Icons.menu_book_outlined,
                   accent: AppColors.gold500,
                   onTap: () => context.push('/student/resources'),
                 ),
-              ),
             ],
           );
           const schedule = LiveTimetableSection(limit: 2);
           const announcements = LiveAnnouncementsSection(limit: 2);
 
-          final explore = Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
+          final explore = ActionButtons(children: [
             FilledButton.tonalIcon(onPressed: () => context.push('/student/class-hub'), icon: const Icon(Icons.groups_outlined), label: const Text('Class Hub (Group)')),
             FilledButton.tonalIcon(onPressed: () => context.push('/student/resources'), icon: const Icon(Icons.menu_book_outlined), label: const Text('Subject Notes & Resources')),
             OutlinedButton.icon(onPressed: () => context.push('/student/marks'), icon: const Icon(Icons.auto_graph_outlined), label: const Text('Internal Marks & Grades')),

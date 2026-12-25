@@ -61,71 +61,51 @@ class TeacherDashboardScreen extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
         timetableAsync.when(
-          data: (classes) => Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
+          data: (classes) => StatGrid(
             children: [
               if (pendingSignups > 0)
-                SizedBox(
-                  width: 180,
-                  child: StatCard(
+                StatCard(
                     label: 'Sign-ups to approve',
                     value: '$pendingSignups',
                     icon: Icons.how_to_reg_outlined,
                     accent: AppColors.crimson,
                     onTap: () => context.push('/teacher/approvals'),
                   ),
-                ),
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Scheduled classes',
                   value: '${classes.length}',
                   icon: Icons.class_outlined,
                   accent: AppColors.gold500,
                   onTap: () => context.push('/teacher/timetable'),
                 ),
-              ),
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Attendance status',
                   value: 'Live',
                   icon: Icons.fact_check_outlined,
                   accent: AppColors.success,
                   onTap: () => context.push('/teacher/attendance'),
                 ),
-              ),
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Internal marks',
                   value: 'Gradebook',
                   icon: Icons.grading_outlined,
                   accent: AppColors.purple800,
                   onTap: () => context.push('/teacher/marks'),
                 ),
-              ),
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Class Hub',
                   value: 'Classroom',
                   icon: Icons.groups_outlined,
                   accent: AppColors.purple700,
                   onTap: () => context.push('/teacher/class-hub'),
                 ),
-              ),
-              SizedBox(
-                width: 180,
-                child: StatCard(
+              StatCard(
                   label: 'Study Notes',
                   value: 'Materials',
                   icon: Icons.menu_book_outlined,
                   accent: AppColors.gold500,
                   onTap: () => context.push('/teacher/resources'),
                 ),
-              ),
             ],
           ),
           loading: () => const LinearProgressIndicator(),
@@ -182,7 +162,7 @@ class TeacherDashboardScreen extends ConsumerWidget {
         const SizedBox(height: AppSpacing.xl),
         Text('Quick actions', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: AppSpacing.sm),
-        Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
+        ActionButtons(children: [
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.gold500,

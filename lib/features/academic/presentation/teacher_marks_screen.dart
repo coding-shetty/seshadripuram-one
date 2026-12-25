@@ -424,8 +424,10 @@ class _TeacherMarksScreenState extends ConsumerState<TeacherMarksScreen> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: AppSpacing.md,
+                          runSpacing: AppSpacing.sm,
                           children: [
                             Text(
                               'Assessments for ${data.sectionName}',
@@ -541,6 +543,7 @@ class _AssessmentRosterTable extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rosterAsync = ref.watch(assessmentMarksProvider(assessmentId));
+    final narrow = MediaQuery.sizeOf(context).width < 600;
 
     return rosterAsync.when(
       loading: () => const Center(child: Padding(padding: EdgeInsets.all(32.0), child: CircularProgressIndicator())),
@@ -562,8 +565,11 @@ class _AssessmentRosterTable extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.md,
+                  runSpacing: AppSpacing.sm,
                   children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -589,76 +595,87 @@ class _AssessmentRosterTable extends ConsumerWidget {
                 ),
                 const Divider(height: 32),
 
-                // Table Header
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  child: Row(
-                    children: const [
-                      Expanded(flex: 3, child: Text('Student', style: TextStyle(fontWeight: FontWeight.w700))),
-                      Expanded(flex: 2, child: Text('Status', style: TextStyle(fontWeight: FontWeight.w700))),
-                      Expanded(flex: 2, child: Text('Marks Scored', style: TextStyle(fontWeight: FontWeight.w700))),
-                    ],
+                // Table Header (phones stack each student instead)
+                if (!narrow) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Row(
+                      children: const [
+                        Expanded(flex: 3, child: Text('Student', style: TextStyle(fontWeight: FontWeight.w700))),
+                        Expanded(flex: 2, child: Text('Status', style: TextStyle(fontWeight: FontWeight.w700))),
+                        Expanded(flex: 2, child: Text('Marks Scored', style: TextStyle(fontWeight: FontWeight.w700))),
+                      ],
+                    ),
                   ),
-                ),
-                const Divider(height: 1),
+                  const Divider(height: 1),
+                ],
 
                 ...students.map((student) {
                   final status = statusMap[student.studentId] ?? 'PRESENT';
                   final ctrl = controllers[student.studentId];
 
+                  final name = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(student.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(student.studentInstitutionId, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                    ],
+                  );
+                  final statusButtons = SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: 'PRESENT', label: Text(narrow ? 'Present' : 'P')),
+                      ButtonSegment(value: 'ABSENT', label: Text(narrow ? 'Absent' : 'A')),
+                      ButtonSegment(value: 'EXEMPTED', label: Text(narrow ? 'Exempt' : 'Ex')),
+                    ],
+                    selected: {status},
+                    onSelectionChanged: (val) {
+                      statusMap[student.studentId] = val.first;
+                      (context as Element).markNeedsBuild();
+                    },
+                  );
+                  final marksField = TextFormField(
+                    controller: ctrl,
+                    enabled: status == 'PRESENT',
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      hintText: status == 'PRESENT' ? '0 - ${assessment.maxMarks.toStringAsFixed(0)}' : 'N/A',
+                      suffixText: '/ ${assessment.maxMarks.toStringAsFixed(0)}',
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    ),
+                    onChanged: (text) {
+                      final val = double.tryParse(text);
+                      marksMap[student.studentId] = val;
+                    },
+                  );
+
                   return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                    padding: EdgeInsets.symmetric(horizontal: narrow ? 0 : 8, vertical: 12),
                     decoration: BoxDecoration(
                       border: Border(bottom: BorderSide(color: AppColors.purple900.withValues(alpha: 0.08))),
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 3,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    child: narrow
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(student.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                              Text(student.studentInstitutionId, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                              Row(children: [
+                                Expanded(child: name),
+                                const SizedBox(width: AppSpacing.md),
+                                SizedBox(width: 116, child: marksField),
+                              ]),
+                              const SizedBox(height: AppSpacing.sm),
+                              statusButtons,
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              Expanded(flex: 3, child: name),
+                              Expanded(flex: 2, child: statusButtons),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(flex: 2, child: marksField),
                             ],
                           ),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: SegmentedButton<String>(
-                            segments: const [
-                              ButtonSegment(value: 'PRESENT', label: Text('P', style: TextStyle(fontWeight: FontWeight.bold))),
-                              ButtonSegment(value: 'ABSENT', label: Text('A', style: TextStyle(fontWeight: FontWeight.bold))),
-                              ButtonSegment(value: 'EXEMPTED', label: Text('Ex', style: TextStyle(fontWeight: FontWeight.bold))),
-                            ],
-                            selected: {status},
-                            onSelectionChanged: (val) {
-                              statusMap[student.studentId] = val.first;
-                              (context as Element).markNeedsBuild();
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          flex: 2,
-                          child: TextFormField(
-                            controller: ctrl,
-                            enabled: status == 'PRESENT',
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: InputDecoration(
-                              hintText: status == 'PRESENT' ? '0 - ${assessment.maxMarks.toStringAsFixed(0)}' : 'N/A',
-                              suffixText: '/ ${assessment.maxMarks.toStringAsFixed(0)}',
-                              isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                            ),
-                            onChanged: (text) {
-                              final val = double.tryParse(text);
-                              marksMap[student.studentId] = val;
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
                   );
                 }),
               ],

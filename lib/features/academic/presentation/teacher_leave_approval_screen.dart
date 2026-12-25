@@ -418,9 +418,11 @@ class _TeacherLeaveItemCardState extends ConsumerState<_TeacherLeaveItemCard> {
                 const SizedBox(width: 8),
                 Icon(Icons.calendar_month, size: 14, color: theme.colorScheme.primary),
                 const SizedBox(width: 4),
-                Text(
-                  '${_formatDate(widget.leave.startDate)} - ${_formatDate(widget.leave.endDate)} ($days ${days == 1 ? 'day' : 'days'})',
-                  style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                Expanded(
+                  child: Text(
+                    '${_formatDate(widget.leave.startDate)} - ${_formatDate(widget.leave.endDate)} ($days ${days == 1 ? 'day' : 'days'})',
+                    style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                  ),
                 ),
               ],
             ),
@@ -452,8 +454,11 @@ class _TeacherLeaveItemCardState extends ConsumerState<_TeacherLeaveItemCard> {
             // Action Buttons for Pending items
             if (widget.leave.status == 'PENDING') ...[
               const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
                 children: [
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(foregroundColor: Colors.redAccent),
@@ -461,12 +466,11 @@ class _TeacherLeaveItemCardState extends ConsumerState<_TeacherLeaveItemCard> {
                     icon: const Icon(Icons.close, size: 18),
                     label: const Text('Reject'),
                   ),
-                  const SizedBox(width: 12),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(backgroundColor: Colors.teal),
                     onPressed: _isProcessing ? null : () => _handleReview('APPROVED'),
                     icon: const Icon(Icons.check, size: 18),
-                    label: const Text('Approve OD / Leave'),
+                    label: const Text('Approve'),
                   ),
                 ],
               ),

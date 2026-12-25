@@ -102,7 +102,7 @@ class _TeacherAttendanceScreenState extends ConsumerState<TeacherAttendanceScree
 
   @override
   Widget build(BuildContext context) {
-    final timetableAsync = ref.watch(timetableProvider);
+    final sectionsAsync = ref.watch(mySectionsProvider);
 
     return DashboardShell(
       title: 'Take Attendance',
@@ -110,7 +110,7 @@ class _TeacherAttendanceScreenState extends ConsumerState<TeacherAttendanceScree
       showBackButton: true,
       actions: [
         IconButton(
-          onPressed: () => ref.invalidate(timetableProvider),
+          onPressed: () => ref.invalidate(mySectionsProvider),
           icon: const Icon(Icons.refresh),
           tooltip: 'Refresh',
         ),
@@ -127,20 +127,14 @@ class _TeacherAttendanceScreenState extends ConsumerState<TeacherAttendanceScree
                 children: [
                   Text('Session Details', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: AppSpacing.md),
-                  timetableAsync.when(
-                    data: (entries) {
-                      // Extract unique sections from teacher's timetable
-                      final sectionMap = <String, String>{};
-                      for (final entry in entries) {
-                        if (entry.sectionName != null && entry.sectionName!.isNotEmpty) {
-                          sectionMap[entry.id] = entry.sectionName!;
-                        }
+                  sectionsAsync.when(
+                    data: (sections) {
+                      if (sections.isEmpty) {
+                        return const Text('No class is assigned to you yet. Ask the college admin to add you to a class.');
                       }
-
-                      // Auto-select first section if not yet selected
-                      if (_selectedSectionId == null && entries.isNotEmpty) {
-                        final first = entries.first;
-                        _selectedSectionId = first.sectionName ?? first.id;
+                      // The server needs the class ID; the name is only for display.
+                      if (!sections.any((section) => section['id'] == _selectedSectionId)) {
+                        _selectedSectionId = sections.first['id'];
                       }
 
                       return Wrap(
@@ -148,51 +142,28 @@ class _TeacherAttendanceScreenState extends ConsumerState<TeacherAttendanceScree
                         runSpacing: AppSpacing.md,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          if (entries.isNotEmpty) ...[
-                            SizedBox(
-                              width: 260,
-                              child: DropdownButtonFormField<String>(
-                                initialValue: _selectedSectionId,
-                                decoration: const InputDecoration(
-                                  labelText: 'Class / Section',
-                                  prefixIcon: Icon(Icons.class_outlined),
-                                ),
-                                items: entries.map((entry) {
-                                  final label = '${entry.subject} (${entry.sectionName ?? "Room ${entry.room}"})';
-                                  return DropdownMenuItem(
-                                    value: entry.sectionName ?? entry.id,
-                                    child: Text(label, overflow: TextOverflow.ellipsis),
-                                  );
-                                }).toList(),
-                                onChanged: (val) {
-                                  if (val != null) {
-                                    setState(() {
-                                      _selectedSectionId = val;
-                                      _attendanceMap.clear();
-                                    });
-                                  }
-                                },
+                          SizedBox(
+                            width: 260,
+                            child: DropdownButtonFormField<String>(
+                              initialValue: _selectedSectionId,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Class / Section',
+                                prefixIcon: Icon(Icons.class_outlined),
                               ),
+                              items: [
+                                for (final section in sections)
+                                  DropdownMenuItem(value: section['id'], child: Text(section['name'] ?? '', overflow: TextOverflow.ellipsis)),
+                              ],
+                              onChanged: (val) {
+                                if (val == null) return;
+                                setState(() {
+                                  _selectedSectionId = val;
+                                  _attendanceMap.clear();
+                                });
+                              },
                             ),
-                          ] else ...[
-                            SizedBox(
-                              width: 260,
-                              child: TextFormField(
-                                initialValue: _selectedSectionId,
-                                decoration: const InputDecoration(
-                                  labelText: 'Section ID',
-                                  prefixIcon: Icon(Icons.group_outlined),
-                                  hintText: 'Enter section UUID or code',
-                                ),
-                                onChanged: (val) {
-                                  setState(() {
-                                    _selectedSectionId = val.trim();
-                                    _attendanceMap.clear();
-                                  });
-                                },
-                              ),
-                            ),
-                          ],
+                          ),
 
                           // Date picker button
                           OutlinedButton.icon(
@@ -213,8 +184,9 @@ class _TeacherAttendanceScreenState extends ConsumerState<TeacherAttendanceScree
 
                           // Period selector
                           SizedBox(
-                            width: 140,
+                            width: 180,
                             child: DropdownButtonFormField<int>(
+                              isExpanded: true,
                               initialValue: _selectedPeriod,
                               decoration: const InputDecoration(
                                 labelText: 'Period',
@@ -232,14 +204,7 @@ class _TeacherAttendanceScreenState extends ConsumerState<TeacherAttendanceScree
                       );
                     },
                     loading: () => const LinearProgressIndicator(),
-                    error: (_, _) => TextFormField(
-                      initialValue: _selectedSectionId,
-                      decoration: const InputDecoration(
-                        labelText: 'Section ID',
-                        hintText: 'Enter section UUID',
-                      ),
-                      onChanged: (val) => setState(() => _selectedSectionId = val.trim()),
-                    ),
+                    error: (_, _) => const Text('Your classes could not be loaded. Tap Refresh to try again.'),
                   ),
                 ],
               ),
@@ -252,7 +217,7 @@ class _TeacherAttendanceScreenState extends ConsumerState<TeacherAttendanceScree
             const Center(
               child: Padding(
                 padding: EdgeInsets.all(AppSpacing.xxl),
-                child: Text('Select or enter a Section to load the student roster'),
+                child: Text('Choose a class to see its students'),
               ),
             )
           else
@@ -331,32 +296,35 @@ class _StudentsRosterView extends ConsumerWidget {
             // Quick action bar & stats
             Card(
               color: AppColors.purple900,
-              child: Padding(
+              child: Container(
+                width: double.infinity,
                 padding: const EdgeInsets.all(AppSpacing.md),
-                child: Row(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.lg,
+                  runSpacing: AppSpacing.md,
                   children: [
-                    Expanded(
-                      child: Wrap(
-                        spacing: AppSpacing.lg,
-                        runSpacing: AppSpacing.sm,
-                        children: [
-                          _StatBadge(
-                            label: 'Total Enrolled',
-                            value: '${students.length}',
-                            color: Colors.white,
-                          ),
-                          _StatBadge(
-                            label: 'Present',
-                            value: '$presentCount',
-                            color: AppColors.success,
-                          ),
-                          _StatBadge(
-                            label: 'Absent',
-                            value: '$absentCount',
-                            color: AppColors.danger,
-                          ),
-                        ],
-                      ),
+                    Wrap(
+                      spacing: AppSpacing.lg,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        _StatBadge(
+                          label: 'Total Enrolled',
+                          value: '${students.length}',
+                          color: Colors.white,
+                        ),
+                        _StatBadge(
+                          label: 'Present',
+                          value: '$presentCount',
+                          color: AppColors.success,
+                        ),
+                        _StatBadge(
+                          label: 'Absent',
+                          value: '$absentCount',
+                          color: AppColors.danger,
+                        ),
+                      ],
                     ),
                     Wrap(
                       spacing: AppSpacing.sm,
@@ -390,8 +358,12 @@ class _StudentsRosterView extends ConsumerWidget {
                 final status = attendanceMap[student.id] ?? 'PRESENT';
 
                 return Card(
-                  child: ListTile(
-                    leading: CircleAvatar(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                        leading: CircleAvatar(
                       backgroundColor: status == 'PRESENT'
                           ? AppColors.success.withAlpha(30)
                           : status == 'ABSENT'
@@ -409,14 +381,17 @@ class _StudentsRosterView extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    title: Text(student.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text('ID: ${student.studentId} • ${student.contactEmail ?? "No email"}'),
-                    trailing: SegmentedButton<String>(
+                        title: Text(student.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Text('ID: ${student.studentId}'),
+                      ),
+                      SegmentedButton<String>(
+                        showSelectedIcon: false,
+                        style: const ButtonStyle(visualDensity: VisualDensity.compact, padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4))),
                       segments: const [
-                        ButtonSegment(value: 'PRESENT', label: Text('P')),
-                        ButtonSegment(value: 'ABSENT', label: Text('A')),
-                        ButtonSegment(value: 'LATE', label: Text('L')),
-                        ButtonSegment(value: 'EXCUSED', label: Text('E')),
+                        ButtonSegment(value: 'PRESENT', label: Text('Present')),
+                        ButtonSegment(value: 'ABSENT', label: Text('Absent')),
+                        ButtonSegment(value: 'LATE', label: Text('Late')),
+                        ButtonSegment(value: 'EXCUSED', label: Text('Excused')),
                       ],
                       selected: {status},
                       onSelectionChanged: (newVal) {
@@ -425,6 +400,7 @@ class _StudentsRosterView extends ConsumerWidget {
                         }
                       },
                     ),
+                    ]),
                   ),
                 );
               },
